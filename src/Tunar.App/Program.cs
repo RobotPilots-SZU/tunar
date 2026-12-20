@@ -15,6 +15,7 @@ sealed class Program
 		=> AppBuilder
 			.Configure<App>()
 			.UsePlatformDetect()
+			.UseWayland()
 			.WithInterFont()
 			.LogToTrace();
 }
