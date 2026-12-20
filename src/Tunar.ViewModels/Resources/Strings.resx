@@ -84,4 +84,25 @@
 	<data name="CsvFileType" xml:space="preserve">
 		<value>CSV File</value>
 	</data>
+	<data name="ImportTemplateTitle" xml:space="preserve">
+		<value>Import Instance Template</value>
+	</data>
+	<data name="ExportTemplateTitle" xml:space="preserve">
+		<value>Export Instance Template</value>
+	</data>
+	<data name="TemplateFileType" xml:space="preserve">
+		<value>Instance Template</value>
+	</data>
+	<data name="DefaultTemplateName" xml:space="preserve">
+		<value>template.json</value>
+	</data>
+	<data name="TemplateImported" xml:space="preserve">
+		<value>Imported template '{0}' to {1}</value>
+	</data>
+	<data name="TemplateExported" xml:space="preserve">
+		<value>Exported template '{0}' to {1}</value>
+	</data>
+	<data name="NoTemplateToExport" xml:space="preserve">
+		<value>No template bound to instance {0}</value>
+	</data>
 </root>

@@ -6,15 +6,22 @@ using Tunar.Models;
 
 namespace Tunar.ViewModels.Abstractions;
 
+public readonly record struct TemplateFileRequest(string InstanceName, string FilePath);
+
 public interface IPropertyWindowViewModel : IDisposable
 {
 	IReadOnlyBindableReactiveProperty<ImmutableArray<InstanceViewModel>> Instances { get; }
-	IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>> AvailableWaveformWindows { get; }
-	IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowIds { get; }
+	IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
+		AvailableWaveformWindows
+	{ get; }
+	IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowIds
+	{ get; }
 	IReadOnlyBindableReactiveProperty<bool> CanUndo { get; }
 	IReadOnlyBindableReactiveProperty<bool> CanRedo { get; }
 	IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
 	ReactiveCommand<Unit> DiscoverCommand { get; }
 	ReactiveCommand<Unit> UndoCommand { get; }
 	ReactiveCommand<Unit> RedoCommand { get; }
+	ReactiveCommand<TemplateFileRequest> ImportTemplateCommand { get; }
+	ReactiveCommand<TemplateFileRequest> ExportTemplateCommand { get; }
 }

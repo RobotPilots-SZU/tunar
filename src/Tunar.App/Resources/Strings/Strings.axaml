@@ -46,6 +46,8 @@
 	<x:String x:Key="String.Property.ReadOnlyBadge">RO</x:String>
 	<x:String x:Key="String.Property.PeriodTooltip">Sampling period in milliseconds</x:String>
 	<x:String x:Key="String.Property.WindowTooltip">Target waveform window id</x:String>
+	<x:String x:Key="String.Property.ImportTemplate">Import Template</x:String>
+	<x:String x:Key="String.Property.ExportTemplate">Export Template</x:String>
 
 	<x:String x:Key="String.Status.Ready">Ready</x:String>
 	<x:String x:Key="String.Status.Connected">Connected</x:String>

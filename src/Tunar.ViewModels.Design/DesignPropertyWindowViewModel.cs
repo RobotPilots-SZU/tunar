@@ -56,6 +56,16 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 			canRedo.Value = false;
 			statusMessage.Value = "Redo applied (mock)";
 		}).AddTo(ref disposables);
+
+		ImportTemplateCommand = new ReactiveCommand<TemplateFileRequest>();
+		_ = ImportTemplateCommand.Subscribe(req =>
+			statusMessage.Value = $"Imported template to {req.InstanceName} (mock)")
+			.AddTo(ref disposables);
+
+		ExportTemplateCommand = new ReactiveCommand<TemplateFileRequest>();
+		_ = ExportTemplateCommand.Subscribe(req =>
+			statusMessage.Value = $"Exported template from {req.InstanceName} (mock)")
+			.AddTo(ref disposables);
 	}
 
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<InstanceViewModel>> Instances
@@ -79,6 +89,10 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 	public ReactiveCommand<Unit> UndoCommand { get; }
 
 	public ReactiveCommand<Unit> RedoCommand { get; }
+
+	public ReactiveCommand<TemplateFileRequest> ImportTemplateCommand { get; }
+
+	public ReactiveCommand<TemplateFileRequest> ExportTemplateCommand { get; }
 
 	List<DesignPropertyItemViewModel> CreateWaveProperties()
 	{
@@ -119,6 +133,8 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 		DiscoverCommand.Dispose();
 		UndoCommand.Dispose();
 		RedoCommand.Dispose();
+		ImportTemplateCommand.Dispose();
+		ExportTemplateCommand.Dispose();
 
 		foreach (var prop in properties)
 		{

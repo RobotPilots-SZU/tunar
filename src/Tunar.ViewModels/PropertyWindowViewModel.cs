@@ -15,6 +15,12 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 {
 	static readonly CompositeFormat DiscoverCompletedFormat =
 		CompositeFormat.Parse(Strings.DiscoverCompleted);
+	static readonly CompositeFormat TemplateImportedFormat =
+		CompositeFormat.Parse(Strings.TemplateImported);
+	static readonly CompositeFormat TemplateExportedFormat =
+		CompositeFormat.Parse(Strings.TemplateExported);
+	static readonly CompositeFormat NoTemplateToExportFormat =
+		CompositeFormat.Parse(Strings.NoTemplateToExport);
 
 	readonly ITuningService tuningService;
 	readonly PropertyEditHistory editHistory;
@@ -82,6 +88,16 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			.SubscribeAwait((_, ct) => ApplyHistoryEditAsync(isUndo: false, ct), AwaitOperation.Drop)
 			.AddTo(disposables);
 
+		ImportTemplateCommand = new ReactiveCommand<TemplateFileRequest>().AddTo(disposables);
+		_ = ImportTemplateCommand
+			.SubscribeAwait(ImportTemplateAsync, AwaitOperation.Drop)
+			.AddTo(disposables);
+
+		ExportTemplateCommand = new ReactiveCommand<TemplateFileRequest>().AddTo(disposables);
+		_ = ExportTemplateCommand
+			.SubscribeAwait(ExportTemplateAsync, AwaitOperation.Drop)
+			.AddTo(disposables);
+
 		_ = canUndoStream.Connect().AddTo(disposables);
 		_ = canRedoStream.Connect().AddTo(disposables);
 		_ = discoverResults.Connect().AddTo(disposables);
@@ -98,6 +114,8 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 	public ReactiveCommand<Unit> DiscoverCommand { get; }
 	public ReactiveCommand<Unit> UndoCommand { get; }
 	public ReactiveCommand<Unit> RedoCommand { get; }
+	public ReactiveCommand<TemplateFileRequest> ImportTemplateCommand { get; }
+	public ReactiveCommand<TemplateFileRequest> ExportTemplateCommand { get; }
 
 	public void Dispose()
 	{
@@ -120,6 +138,77 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			{
 				(prop as IDisposable)?.Dispose();
 			}
+		}
+	}
+
+	async ValueTask ImportTemplateAsync(
+		TemplateFileRequest request,
+		CancellationToken cancellationToken)
+	{
+		if (string.IsNullOrWhiteSpace(request.FilePath))
+		{
+			return;
+		}
+
+		statusStream.OnNext(null);
+		try
+		{
+			var template = await InstanceTemplateService
+				.LoadAsync(request.FilePath, cancellationToken)
+				.ConfigureAwait(false);
+			workspace.ApplyTemplateToInstance(request.InstanceName, template);
+			statusStream.OnNext(string.Format(
+				CultureInfo.CurrentCulture,
+				TemplateImportedFormat,
+				template.TemplateName,
+				request.InstanceName));
+		}
+		catch (OperationCanceledException)
+		{
+		}
+		catch (Exception ex)
+		{
+			statusStream.OnNext(ex.Message);
+		}
+	}
+
+	async ValueTask ExportTemplateAsync(
+		TemplateFileRequest request,
+		CancellationToken cancellationToken)
+	{
+		if (string.IsNullOrWhiteSpace(request.FilePath))
+		{
+			return;
+		}
+
+		statusStream.OnNext(null);
+		var template = workspace.GetTemplateForInstance(request.InstanceName);
+		if (template is null)
+		{
+			statusStream.OnNext(string.Format(
+				CultureInfo.CurrentCulture,
+				NoTemplateToExportFormat,
+				request.InstanceName));
+			return;
+		}
+
+		try
+		{
+			await InstanceTemplateService
+				.SaveAsync(request.FilePath, template, cancellationToken)
+				.ConfigureAwait(false);
+			statusStream.OnNext(string.Format(
+				CultureInfo.CurrentCulture,
+				TemplateExportedFormat,
+				template.TemplateName,
+				request.FilePath));
+		}
+		catch (OperationCanceledException)
+		{
+		}
+		catch (Exception ex)
+		{
+			statusStream.OnNext(ex.Message);
 		}
 	}
 
