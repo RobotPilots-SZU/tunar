@@ -105,10 +105,13 @@ public sealed class TuningServiceTests
 			}.ToImmutableDictionary();
 			var propMappings = new Dictionary<string, PropertyMapping>
 			{
-				["type"] = new("Wave Mode", enumLabels),
-				["amp"] = new("Amplitude", []),
+				["type"] = new(Alias: "Wave Mode", EnumLabels: enumLabels),
+				["amp"] = new(Alias: "Amplitude", EnumLabels: []),
 			}.ToImmutableDictionary();
-			var template = new InstanceTemplate("WaveGen", "Signal Gen", propMappings);
+			var template = new InstanceTemplate(
+				TemplateName: "WaveGen",
+				InstanceAlias: "Signal Gen",
+				Properties: propMappings);
 			var aliases = new Dictionary<string, string>
 			{
 				["wave"] = "Main Wave",
@@ -119,14 +122,14 @@ public sealed class TuningServiceTests
 			}.ToImmutableDictionary();
 
 			var preset = new TunarPreset(
-				"127.0.0.1",
-				1902,
-				[new PresetStreamEntry(0, "wave", "out", 5, true)],
-				[new PresetPropertyEntry("wave", "amp", PropertyType.F32, "2.5")],
-				[new WaveformWindowConfig("waveform-1", "Waveform 1", [0])],
-				[template],
-				aliases,
-				bindings);
+				Host: "127.0.0.1",
+				Port: 1902,
+				Streams: [new PresetStreamEntry(0, "wave", "out", 5, true)],
+				Properties: [new PresetPropertyEntry("wave", "amp", PropertyType.F32, "2.5")],
+				WaveformWindows: [new WaveformWindowConfig("waveform-1", "Waveform 1", [0])],
+				Templates: [template],
+				InstanceAliases: aliases,
+				InstanceTemplateBindings: bindings);
 			await presetService.SaveAsync(presetPath, preset);
 			var loaded = await presetService.LoadAsync(presetPath);
 			Assert.Equal(preset.Host, loaded.Host);

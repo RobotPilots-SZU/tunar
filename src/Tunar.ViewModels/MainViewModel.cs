@@ -220,14 +220,14 @@ public sealed class MainViewModel : IMainViewModel
 			}
 
 			var preset = new TunarPreset(
-				Connection.Host.Value,
-				Connection.Port.Value,
-				[.. streamEntries],
-				[.. propertyEntries],
-				workspace.WaveformWindows.Value,
-				[],
-				[],
-				[]);
+				Host: Connection.Host.Value,
+				Port: Connection.Port.Value,
+				Streams: [.. streamEntries],
+				Properties: [.. propertyEntries],
+				WaveformWindows: workspace.WaveformWindows.Value,
+				Templates: workspace.TemplatesSnapshot,
+				InstanceAliases: workspace.InstanceAliasesSnapshot,
+				InstanceTemplateBindings: workspace.InstanceTemplateBindingsSnapshot);
 			await presetService
 				.SaveAsync(filePath, preset, cancellationToken)
 				.ConfigureAwait(false);
@@ -260,6 +260,10 @@ public sealed class MainViewModel : IMainViewModel
 				.ConfigureAwait(false);
 			Connection.Host.Value = preset.Host;
 			Connection.Port.Value = preset.Port;
+			workspace.ReplaceMappings(
+				preset.Templates,
+				preset.InstanceAliases,
+				preset.InstanceTemplateBindings);
 			workspace.ReplaceWaveformWindows(preset.WaveformWindows);
 
 			var byName = knownPropertyItems
@@ -288,10 +292,10 @@ public sealed class MainViewModel : IMainViewModel
 				}
 
 				var config = new StreamConfig(
-					entry.StreamId,
-					item.Target,
-					entry.PeriodMs,
-					entry.Enabled);
+					StreamId: entry.StreamId,
+					Target: item.Target,
+					PeriodMs: entry.PeriodMs,
+					Enabled: entry.Enabled);
 				await tuningService
 					.SetStreamAsync(config, cancellationToken)
 					.ConfigureAwait(false);

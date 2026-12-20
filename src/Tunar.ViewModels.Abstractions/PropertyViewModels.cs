@@ -11,8 +11,10 @@ public interface IPropertyItemViewModel
 	PropertyRef Target { get; }
 	string InstanceName { get; }
 	string Name { get; }
+	IReadOnlyBindableReactiveProperty<string> DisplayName { get; }
 	PropertyType Type { get; }
 	bool IsReadOnly { get; }
+	IReadOnlyBindableReactiveProperty<ImmutableArray<string>> EnumOptions { get; }
 	IReadOnlyBindableReactiveProperty<string> CurrentValueText { get; }
 	BindableReactiveProperty<string> EditValueText { get; }
 	BindableReactiveProperty<bool> IsSubscribed { get; }
@@ -27,4 +29,5 @@ public interface IPropertyItemViewModel
 public sealed record InstanceViewModel(
 	uint InstanceId,
 	string Name,
+	IReadOnlyBindableReactiveProperty<string> DisplayName,
 	ImmutableArray<IPropertyItemViewModel> Properties);

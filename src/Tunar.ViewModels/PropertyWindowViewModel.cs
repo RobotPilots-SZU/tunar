@@ -90,6 +90,8 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<InstanceViewModel>> Instances { get; }
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
 		AvailableWaveformWindows => workspace.WaveformWindows;
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowIds
+		=> workspace.WaveformWindowIds;
 	public IReadOnlyBindableReactiveProperty<bool> CanUndo { get; }
 	public IReadOnlyBindableReactiveProperty<bool> CanRedo { get; }
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
@@ -113,6 +115,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 	{
 		foreach (var instance in list)
 		{
+			instance.DisplayName.Dispose();
 			foreach (var prop in instance.Properties)
 			{
 				(prop as IDisposable)?.Dispose();
@@ -166,9 +169,16 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 					propBuilder.Add(item);
 				}
 
+				string instanceName = instance.Name;
+				var displayName = workspace.MappingsChanged
+					.Select(_ => workspace.GetInstanceDisplayName(instanceName))
+					.ToReadOnlyBindableReactiveProperty(
+						workspace.GetInstanceDisplayName(instanceName));
+
 				instanceBuilder.Add(new InstanceViewModel(
 					instance.InstanceId,
 					instance.Name,
+					displayName,
 					propBuilder.ToImmutable()));
 			}
 

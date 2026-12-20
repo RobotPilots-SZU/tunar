@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 
@@ -10,11 +11,13 @@ static class PropertyValueParser
 {
 	static readonly CompositeFormat ValueUnsupportedTypeFormat =
 		CompositeFormat.Parse(Strings.ValueUnsupportedType);
+
 	public static bool TryParse(
 		PropertyType type,
 		string? text,
 		out PropertyValue value,
-		out string? errorMessage)
+		out string? errorMessage,
+		ImmutableDictionary<byte, string>? enumLabels = null)
 	{
 		value = default;
 		if (string.IsNullOrWhiteSpace(text))
@@ -83,6 +86,19 @@ static class PropertyValueParser
 				return false;
 
 			case PropertyType.Enum8:
+				if (enumLabels is { Count: > 0 })
+				{
+					foreach (var (key, label) in enumLabels)
+					{
+						if (string.Equals(label, trimmed, StringComparison.OrdinalIgnoreCase))
+						{
+							value = key;
+							errorMessage = null;
+							return true;
+						}
+					}
+				}
+
 				if (byte.TryParse(
 					trimmed,
 					NumberStyles.Integer,
@@ -96,7 +112,6 @@ static class PropertyValueParser
 
 				errorMessage = Strings.ValueInvalidEnum8;
 				return false;
-
 			default:
 				errorMessage = string.Format(
 					CultureInfo.CurrentCulture,
@@ -106,13 +121,17 @@ static class PropertyValueParser
 		}
 	}
 
-	public static string Format(PropertyValue value) => value switch
-	{
-		float f => f.ToString("G9", CultureInfo.InvariantCulture),
-		int i => i.ToString(CultureInfo.InvariantCulture),
-		uint u => u.ToString(CultureInfo.InvariantCulture),
-		bool b => b ? "true" : "false",
-		byte e => e.ToString(CultureInfo.InvariantCulture),
-		_ => string.Empty,
-	};
+	public static string Format(
+		PropertyValue value,
+		ImmutableDictionary<byte, string>? enumLabels = null) => value switch
+		{
+			float f => f.ToString("G9", CultureInfo.InvariantCulture),
+			int i => i.ToString(CultureInfo.InvariantCulture),
+			uint u => u.ToString(CultureInfo.InvariantCulture),
+			bool b => b ? "true" : "false",
+			byte e => enumLabels is not null && enumLabels.TryGetValue(e, out string? label)
+				? label
+				: e.ToString(CultureInfo.InvariantCulture),
+			_ => string.Empty,
+		};
 }

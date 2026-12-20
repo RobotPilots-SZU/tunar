@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 using R3;
 
 using Tunar.Models;
@@ -7,6 +9,8 @@ namespace Tunar.ViewModels.Design;
 
 public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDisposable
 {
+	readonly BindableReactiveProperty<string> displayName;
+	readonly BindableReactiveProperty<ImmutableArray<string>> enumOptions;
 	readonly BindableReactiveProperty<string> currentValueText;
 	readonly BindableReactiveProperty<string?> errorMessage = new(null);
 	readonly Action<DesignPropertyItemViewModel>? onWrite;
@@ -23,7 +27,9 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 		bool initialSubscribed = false,
 		uint initialPeriodMs = 20,
 		Action<DesignPropertyItemViewModel>? onWrite = null,
-		Action<DesignPropertyItemViewModel>? onStreamApply = null)
+		Action<DesignPropertyItemViewModel>? onStreamApply = null,
+		string? alias = null,
+		ImmutableArray<string>? options = null)
 	{
 		Target = target;
 		InstanceName = instanceName;
@@ -33,6 +39,8 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 		this.onWrite = onWrite;
 		this.onStreamApply = onStreamApply;
 
+		displayName = new BindableReactiveProperty<string>(alias ?? name);
+		enumOptions = new BindableReactiveProperty<ImmutableArray<string>>(options ?? []);
 		currentValueText = new BindableReactiveProperty<string>(initialValue);
 		EditValueText = new BindableReactiveProperty<string>(initialValue);
 		IsSubscribed = new BindableReactiveProperty<bool>(initialSubscribed);
@@ -74,9 +82,13 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 
 	public string Name { get; }
 
+	public IReadOnlyBindableReactiveProperty<string> DisplayName => displayName;
+
 	public PropertyType Type { get; }
 
 	public bool IsReadOnly { get; }
+
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> EnumOptions => enumOptions;
 
 	public IReadOnlyBindableReactiveProperty<string> CurrentValueText => currentValueText;
 
@@ -104,6 +116,8 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 		ReadCommand.Dispose();
 		WriteCommand.Dispose();
 		ApplyStreamCommand.Dispose();
+		displayName.Dispose();
+		enumOptions.Dispose();
 		currentValueText.Dispose();
 		EditValueText.Dispose();
 		IsSubscribed.Dispose();

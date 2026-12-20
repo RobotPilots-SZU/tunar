@@ -234,7 +234,7 @@ public sealed class ViewModelsTests
 	}
 
 	[Fact]
-	public void PropertyValueParserHandlesInvalidInputsWithResxMessages()
+	public void PropertyValueParserHandlesInvalidInputsAndEnum8Mappings()
 	{
 		Assert.False(PropertyValueParser.TryParse(PropertyType.F32, "", out _, out string? err));
 		Assert.Equal(Strings.ValueEmpty, err);
@@ -247,6 +247,97 @@ public sealed class ViewModelsTests
 			PropertyValueParser.TryParse(PropertyType.Bool, "true", out var boolVal, out err));
 		Assert.Null(err);
 		Assert.True(boolVal is bool b && b);
+
+		var labels = new Dictionary<byte, string>
+		{
+			[0] = "Sine",
+			[1] = "Square",
+		}.ToImmutableDictionary();
+
+		Assert.True(
+			PropertyValueParser.TryParse(
+				PropertyType.Enum8,
+				"square",
+				out var enumVal,
+				out err,
+				labels));
+		Assert.Null(err);
+		Assert.True(enumVal is byte ev && ev == 1);
+		Assert.Equal("Square", PropertyValueParser.Format(new PropertyValue((byte)1), labels));
+		Assert.Equal("5", PropertyValueParser.Format(new PropertyValue((byte)5), labels));
+
+		Assert.True(
+			PropertyValueParser.TryParse(
+				PropertyType.Enum8,
+				"2",
+				out var numericVal,
+				out err,
+				labels));
+		Assert.Null(err);
+		Assert.True(numericVal is byte nv && nv == 2);
+	}
+
+	[Fact]
+	public async Task WorkspaceTemplateAndAliasDrivePropertyAndInstanceDisplayState()
+	{
+		var service = new FakeTuningService();
+		var history = new PropertyEditHistory();
+		using var workspace = new TuningWorkspaceService();
+		using var propertyVm = new PropertyWindowViewModel(service, history, workspace);
+
+		// WaveformWindowIds tracks created windows
+		workspace.CreateWaveformWindow();
+		_ = Assert.Single(propertyVm.AvailableWaveformWindowIds.Value);
+
+		propertyVm.DiscoverCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => propertyVm.Instances.Value.Length == 1);
+
+		var instanceVm = propertyVm.Instances.Value[0];
+		var freqItem = instanceVm.Properties[0];
+		var modeItem = new PropertyItemViewModel(
+			0,
+			"wave",
+			new PropertyDescriptor(2, "type", PropertyType.Enum8, false),
+			service,
+			history,
+			workspace);
+		using var modeDispose = modeItem;
+
+		modeItem.ApplyExternalValue(new PropertyValue((byte)1));
+		Assert.Equal("1", modeItem.CurrentValueText.Value);
+		Assert.Equal(PropertyType.Enum8, modeItem.Type);
+		Assert.Empty(modeItem.EnumOptions.Value);
+
+		var template = new InstanceTemplate(
+			TemplateName: "WaveGen",
+			InstanceAlias: "Signal Gen",
+			Properties: new Dictionary<string, PropertyMapping>
+			{
+				["freq"] = new(Alias: "Frequency", EnumLabels: []),
+				["type"] = new(
+					Alias: "Mode",
+					EnumLabels: new Dictionary<byte, string>
+					{
+						[0] = "Sine",
+						[1] = "Square",
+					}.ToImmutableDictionary()),
+			}.ToImmutableDictionary());
+
+		workspace.ApplyTemplateToInstance("wave", template);
+
+		Assert.Equal("Signal Gen", instanceVm.DisplayName.Value);
+		Assert.Equal("Frequency", freqItem.DisplayName.Value);
+		Assert.Equal("Mode", modeItem.DisplayName.Value);
+		Assert.Equal<string>(["Sine", "Square"], modeItem.EnumOptions.Value);
+		Assert.Equal("Square", modeItem.CurrentValueText.Value);
+
+		// Explicit instance alias overrides template InstanceAlias
+		workspace.SetInstanceAlias("wave", "Primary Wave");
+		Assert.Equal("Primary Wave", instanceVm.DisplayName.Value);
+
+		// Clearing explicit alias falls back to template InstanceAlias
+		workspace.SetInstanceAlias("wave", null);
+		Assert.Equal("Signal Gen", instanceVm.DisplayName.Value);
 	}
 
 	static async Task WaitUntilAsync(Func<bool> predicate, int timeoutMs = 2000)
@@ -369,14 +460,14 @@ public sealed class ViewModelsTests
 			string filePath,
 			CancellationToken cancellationToken = default)
 			=> Task.FromResult(LastSaved ?? new TunarPreset(
-				"127.0.0.1",
-				1902,
-				[],
-				[],
-				[],
-				[],
-				[],
-				[]));
+				Host: "127.0.0.1",
+				Port: 1902,
+				Streams: [],
+				Properties: [],
+				WaveformWindows: [],
+				Templates: [],
+				InstanceAliases: [],
+				InstanceTemplateBindings: []));
 	}
 
 	sealed class FakeCsvExportService : ICsvExportService

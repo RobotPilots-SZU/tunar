@@ -9,6 +9,7 @@ namespace Tunar.ViewModels.Design;
 
 public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 {
+	readonly BindableReactiveProperty<string> waveDisplayName = new("Signal Gen");
 	readonly BindableReactiveProperty<ImmutableArray<InstanceViewModel>> instances;
 	readonly BindableReactiveProperty<bool> canUndo = new(false);
 	readonly BindableReactiveProperty<bool> canRedo = new(false);
@@ -17,14 +18,20 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 	DisposableBag disposables;
 
 	public DesignPropertyWindowViewModel(
-		IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
+		BindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
 			availableWaveformWindows)
 	{
 		AvailableWaveformWindows = availableWaveformWindows;
+		AvailableWaveformWindowIds = availableWaveformWindows
+			.Select(static list => list.Select(static w => w.Id).ToImmutableArray())
+			.ToReadOnlyBindableReactiveProperty([])
+			.AddTo(ref disposables);
+
 		properties = CreateWaveProperties();
 		var waveInstance = new InstanceViewModel(
 			1,
 			"wave",
+			waveDisplayName,
 			[.. properties.Cast<IPropertyItemViewModel>()]);
 
 		instances = new BindableReactiveProperty<ImmutableArray<InstanceViewModel>>(
@@ -58,6 +65,9 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 		AvailableWaveformWindows
 	{ get; }
 
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowIds
+	{ get; }
+
 	public IReadOnlyBindableReactiveProperty<bool> CanUndo => canUndo;
 
 	public IReadOnlyBindableReactiveProperty<bool> CanRedo => canRedo;
@@ -88,7 +98,8 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 		return
 		[
 			new(new PropertyRef(1, 1), "wave", "type", PropertyType.Enum8,
-				false, "0", false, 50, OnWrite, OnStreamApply),
+				false, "Sine", false, 50, OnWrite, OnStreamApply,
+				"Wave Mode", ["Sine", "Square", "Triangle"]),
 			new(new PropertyRef(1, 2), "wave", "freq", PropertyType.F32,
 				false, "1.0", false, 50, OnWrite, OnStreamApply),
 			new(new PropertyRef(1, 3), "wave", "amp", PropertyType.F32,
@@ -115,6 +126,7 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 		}
 
 		properties.Clear();
+		waveDisplayName.Dispose();
 		instances.Dispose();
 		canUndo.Dispose();
 		canRedo.Dispose();

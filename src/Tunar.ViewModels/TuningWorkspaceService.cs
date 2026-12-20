@@ -10,7 +10,7 @@ using Tunar.ViewModels.Resources;
 namespace Tunar.ViewModels;
 
 /// <summary>
-/// Single Source of Truth for workspace state and R3 signal bus shared across ViewModels
+/// Single authoritative workspace state and R3 signal bus shared across ViewModels
 /// </summary>
 public sealed class TuningWorkspaceService : IDisposable
 {
@@ -24,11 +24,13 @@ public sealed class TuningWorkspaceService : IDisposable
 	readonly Subject<ImmutableArray<(StreamConfig Config, string Label)>> streamsChanged = new();
 	readonly Subject<ImmutableArray<PropertyItemViewModel>> propertyItemsChanged = new();
 	readonly Subject<Unit> historyChanged = new();
+	readonly Subject<Unit> mappingsChanged = new();
 	readonly Subject<Unit> propertyWindowRequested = new();
 	readonly Subject<WaveformWindowConfig> waveformWindowRequested = new();
 	readonly Subject<string> waveformWindowRemoved = new();
 	readonly Subject<uint> streamRemovedFromWindow = new();
 
+	ImmutableDictionary<string, InstanceTemplate> templates = [];
 	int waveformWindowCounter;
 
 	public TuningWorkspaceService()
@@ -38,27 +40,38 @@ public sealed class TuningWorkspaceService : IDisposable
 		_ = streamsChanged.AddTo(disposables);
 		_ = propertyItemsChanged.AddTo(disposables);
 		_ = historyChanged.AddTo(disposables);
+		_ = mappingsChanged.AddTo(disposables);
 		_ = propertyWindowRequested.AddTo(disposables);
 		_ = waveformWindowRequested.AddTo(disposables);
 		_ = waveformWindowRemoved.AddTo(disposables);
 		_ = streamRemovedFromWindow.AddTo(disposables);
 
-		WaveformWindows = waveformWindowsStream
+		var windowsShared = waveformWindowsStream.Publish();
+		WaveformWindows = windowsShared
 			.ToReadOnlyBindableReactiveProperty([])
 			.AddTo(disposables);
+		WaveformWindowIds = windowsShared
+			.Select(static list => list.Select(static w => w.Id).ToImmutableArray())
+			.ToReadOnlyBindableReactiveProperty([])
+			.AddTo(disposables);
+		_ = windowsShared.Connect().AddTo(disposables);
 
 		IsStreamingEnabled = streamingEnabledStream
 			.ToReadOnlyBindableReactiveProperty(false)
 			.AddTo(disposables);
 	}
 
-	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>> WaveformWindows { get; }
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
+		WaveformWindows
+	{ get; }
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> WaveformWindowIds { get; }
 	public IReadOnlyBindableReactiveProperty<bool> IsStreamingEnabled { get; }
 	public Observable<ImmutableArray<(StreamConfig Config, string Label)>> StreamsChanged
 		=> streamsChanged;
 	public Observable<ImmutableArray<PropertyItemViewModel>> PropertyItemsChanged
 		=> propertyItemsChanged;
 	public Observable<Unit> HistoryChanged => historyChanged;
+	public Observable<Unit> MappingsChanged => mappingsChanged;
 	public Observable<Unit> PropertyWindowRequested => propertyWindowRequested;
 	public Observable<WaveformWindowConfig> WaveformWindowRequested => waveformWindowRequested;
 	public Observable<string> WaveformWindowRemoved => waveformWindowRemoved;
@@ -66,6 +79,15 @@ public sealed class TuningWorkspaceService : IDisposable
 
 	public ImmutableArray<(StreamConfig Config, string Label)> ActiveStreamsSnapshot
 		=> [.. activeStreams.Values];
+
+	public ImmutableArray<InstanceTemplate> TemplatesSnapshot
+		=> [.. templates.Values];
+
+	public ImmutableDictionary<string, string> InstanceAliasesSnapshot { get; private set; }
+		= [];
+
+	public ImmutableDictionary<string, string> InstanceTemplateBindingsSnapshot
+	{ get; private set; } = [];
 
 	public void RequestPropertyWindow() => propertyWindowRequested.OnNext(Unit.Default);
 
@@ -114,6 +136,89 @@ public sealed class TuningWorkspaceService : IDisposable
 		}
 
 		waveformWindowsStream.OnNext(windows);
+	}
+
+	public void SetInstanceAlias(string instanceName, string? alias)
+	{
+		InstanceAliasesSnapshot = string.IsNullOrWhiteSpace(alias)
+			? InstanceAliasesSnapshot.Remove(instanceName)
+			: InstanceAliasesSnapshot.SetItem(instanceName, alias.Trim());
+		mappingsChanged.OnNext(Unit.Default);
+	}
+
+	public void UpsertTemplate(InstanceTemplate template)
+	{
+		templates = templates.SetItem(template.TemplateName, template);
+		mappingsChanged.OnNext(Unit.Default);
+	}
+
+	public void BindTemplateToInstance(string instanceName, string templateName)
+	{
+		InstanceTemplateBindingsSnapshot = InstanceTemplateBindingsSnapshot.SetItem(
+			instanceName,
+			templateName);
+		mappingsChanged.OnNext(Unit.Default);
+	}
+
+	public void ApplyTemplateToInstance(string instanceName, InstanceTemplate template)
+	{
+		templates = templates.SetItem(template.TemplateName, template);
+		InstanceTemplateBindingsSnapshot = InstanceTemplateBindingsSnapshot.SetItem(
+			instanceName,
+			template.TemplateName);
+		mappingsChanged.OnNext(Unit.Default);
+	}
+
+	public void UnbindTemplate(string instanceName)
+	{
+		InstanceTemplateBindingsSnapshot = InstanceTemplateBindingsSnapshot.Remove(instanceName);
+		mappingsChanged.OnNext(Unit.Default);
+	}
+
+	public void ReplaceMappings(
+		ImmutableArray<InstanceTemplate> nextTemplates,
+		ImmutableDictionary<string, string> nextAliases,
+		ImmutableDictionary<string, string> nextBindings)
+	{
+		var builder = ImmutableDictionary.CreateBuilder<string, InstanceTemplate>();
+		foreach (var template in nextTemplates)
+		{
+			builder[template.TemplateName] = template;
+		}
+
+		templates = builder.ToImmutable();
+		InstanceAliasesSnapshot = nextAliases;
+		InstanceTemplateBindingsSnapshot = nextBindings;
+		mappingsChanged.OnNext(Unit.Default);
+	}
+
+	public InstanceTemplate? GetTemplateForInstance(string instanceName)
+		=> InstanceTemplateBindingsSnapshot.TryGetValue(instanceName, out string? templateName)
+			&& templates.TryGetValue(templateName, out var template)
+			? template
+			: null;
+
+	public string GetInstanceDisplayName(string instanceName)
+	{
+		if (InstanceAliasesSnapshot.TryGetValue(instanceName, out string? alias)
+			&& !string.IsNullOrWhiteSpace(alias))
+		{
+			return alias;
+		}
+
+		var template = GetTemplateForInstance(instanceName);
+		return !string.IsNullOrWhiteSpace(template?.InstanceAlias)
+			? template.InstanceAlias
+			: instanceName;
+	}
+
+	public PropertyMapping? GetPropertyMapping(string instanceName, string propertyName)
+	{
+		var template = GetTemplateForInstance(instanceName);
+		return template is not null
+			&& template.Properties.TryGetValue(propertyName, out var mapping)
+			? mapping
+			: null;
 	}
 
 	public ImmutableArray<(StreamConfig Config, string Label)> ResolveSeriesForWindow(

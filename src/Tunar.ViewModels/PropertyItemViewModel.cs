@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 using R3;
 
 using Tunar.Core.Services;
@@ -45,6 +47,16 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 		_ = PeriodMs.AddTo(disposables);
 		_ = AssignedWaveformWindowId.AddTo(disposables);
 
+		DisplayName = workspace.MappingsChanged
+			.Select(_ => ResolveDisplayName())
+			.ToReadOnlyBindableReactiveProperty(ResolveDisplayName())
+			.AddTo(disposables);
+
+		EnumOptions = workspace.MappingsChanged
+			.Select(_ => ResolveEnumOptions())
+			.ToReadOnlyBindableReactiveProperty(ResolveEnumOptions())
+			.AddTo(disposables);
+
 		CurrentValueText = currentValueStream
 			.ToReadOnlyBindableReactiveProperty(string.Empty)
 			.AddTo(disposables);
@@ -69,6 +81,12 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 			.SubscribeAwait(async (_, ct) => await ApplyStreamAsync(ct), AwaitOperation.Drop)
 			.AddTo(disposables);
 
+		_ = workspace.MappingsChanged
+			.Where(_ => LastValue.HasValue)
+			.Subscribe(_ => currentValueStream.OnNext(
+				PropertyValueParser.Format(LastValue!.Value, CurrentEnumLabels)))
+			.AddTo(disposables);
+
 		_ = workspace.StreamRemovedFromWindow
 			.Where(streamId => ActiveStreamId == streamId)
 			.Subscribe(_ => SyncStreamState(null))
@@ -83,8 +101,10 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 	public PropertyRef Target { get; }
 	public string InstanceName { get; }
 	public string Name { get; }
+	public IReadOnlyBindableReactiveProperty<string> DisplayName { get; }
 	public PropertyType Type { get; }
 	public bool IsReadOnly { get; }
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> EnumOptions { get; }
 	public IReadOnlyBindableReactiveProperty<string> CurrentValueText { get; }
 	public BindableReactiveProperty<string> EditValueText { get; } = new(string.Empty);
 	public BindableReactiveProperty<bool> IsSubscribed { get; } = new(false);
@@ -100,10 +120,13 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 
 	public string Label => $"{InstanceName}.{Name}";
 
+	ImmutableDictionary<byte, string>? CurrentEnumLabels
+		=> workspace.GetPropertyMapping(InstanceName, Name)?.EnumLabels;
+
 	public void ApplyExternalValue(PropertyValue value)
 	{
 		LastValue = value;
-		string formatted = PropertyValueParser.Format(value);
+		string formatted = PropertyValueParser.Format(value, CurrentEnumLabels);
 		currentValueStream.OnNext(formatted);
 		EditValueText.Value = formatted;
 		errorStream.OnNext(null);
@@ -126,6 +149,25 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 	}
 
 	public void Dispose() => disposables.Dispose();
+
+	string ResolveDisplayName()
+	{
+		string? alias = workspace.GetPropertyMapping(InstanceName, Name)?.Alias;
+		return !string.IsNullOrWhiteSpace(alias) ? alias : Name;
+	}
+
+	ImmutableArray<string> ResolveEnumOptions()
+	{
+		if (Type != PropertyType.Enum8)
+		{
+			return [];
+		}
+
+		var labels = CurrentEnumLabels;
+		return labels is { Count: > 0 }
+			? [.. labels.OrderBy(static p => p.Key).Select(static p => p.Value)]
+			: [];
+	}
 
 	async ValueTask ReadAsync(CancellationToken cancellationToken)
 	{
@@ -153,7 +195,8 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 			Type,
 			EditValueText.Value,
 			out var nextValue,
-			out string? parseErrorKey))
+			out string? parseErrorKey,
+			CurrentEnumLabels))
 		{
 			errorStream.OnNext(parseErrorKey);
 			return;
