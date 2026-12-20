@@ -3,6 +3,8 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>Tunar.App</RootNamespace>
     <PublishAot>true</PublishAot>
+    <!-- Avalonia.Controls.DataGrid and R3 emit third-party IL2104/IL3053 rollup warnings -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2104;IL3053</WarningsNotAsErrors>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />

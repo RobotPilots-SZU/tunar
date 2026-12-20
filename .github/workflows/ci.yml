@@ -1,0 +1,145 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nix:
+    name: Nix (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: ubuntu-24.04-arm
+            rid: linux-arm64
+          - os: macos-latest
+            rid: osx-arm64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Enable Magic Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - name: Run Nix checks
+        run: nix flake check --print-build-logs
+
+      - name: Build NativeAOT package
+        run: nix build .#tunar --print-build-logs
+
+      - name: Package release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist "staging/tunar-${{ matrix.rid }}"
+          cp -rL result/lib/tunar/* "staging/tunar-${{ matrix.rid }}/"
+          tar -C staging -czf "dist/tunar-${{ matrix.rid }}.tar.gz" "tunar-${{ matrix.rid }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tunar-${{ matrix.rid }}
+          path: dist/tunar-${{ matrix.rid }}.tar.gz
+          if-no-files-found: error
+
+  windows:
+    name: Windows NativeAOT (win-x64)
+    runs-on: windows-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+      RP_PROTO_DIR: ${{ github.workspace }}\_deps\rp-proto
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Read rp-proto revision from flake.lock
+        id: rp-proto
+        shell: pwsh
+        run: |
+          $lock = Get-Content -Raw flake.lock | ConvertFrom-Json
+          $rev = $lock.nodes.'rp-proto'.locked.rev
+          if ([string]::IsNullOrWhiteSpace($rev)) {
+            throw "Failed to read rp-proto revision from flake.lock"
+          }
+          "rev=$rev" >> $env:GITHUB_OUTPUT
+
+      - name: Checkout rp-proto
+        uses: actions/checkout@v4
+        with:
+          repository: RobotPilots-SZU/rp-proto
+          ref: ${{ steps.rp-proto.outputs.rev }}
+          path: _deps/rp-proto
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Restore solution
+        run: dotnet restore Tunar.slnx
+
+      - name: Run unit tests
+        run: dotnet test Tunar.slnx -c Release --no-restore
+
+      - name: Publish NativeAOT (win-x64)
+        run: >-
+          dotnet publish src/Tunar.App/Tunar.App.csproj
+          -c Release
+          -r win-x64
+          -p:PublishAot=true
+          -p:StripSymbols=true
+          -p:DebugType=None
+          -p:DebugSymbols=false
+          -o publish/win-x64
+
+      - name: Package release archive
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path publish/win-x64/* -DestinationPath dist/tunar-win-x64.zip -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tunar-win-x64
+          path: dist/tunar-win-x64.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [nix, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
