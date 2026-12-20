@@ -1,15 +1,16 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Tunar.Protocol/Tunar.Protocol.csproj" />
-    <Project Path="src/Tunar.Core/Tunar.Core.csproj" />
-    <Project Path="src/Tunar.ViewModels.Abstractions/Tunar.ViewModels.Abstractions.csproj" />
-    <Project Path="src/Tunar.ViewModels/Tunar.ViewModels.csproj" />
-    <Project Path="src/Tunar.ViewModels.Design/Tunar.ViewModels.Design.csproj" />
-    <Project Path="src/Tunar.App/Tunar.App.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Tunar.Protocol.Tests/Tunar.Protocol.Tests.csproj" />
-    <Project Path="tests/Tunar.Core.Tests/Tunar.Core.Tests.csproj" />
-    <Project Path="tests/Tunar.ViewModels.Tests/Tunar.ViewModels.Tests.csproj" />
-  </Folder>
+	<Folder Name="/src/">
+		<Project Path="src/Tunar.Models/Tunar.Models.csproj" />
+		<Project Path="src/Tunar.Protocol/Tunar.Protocol.csproj" />
+		<Project Path="src/Tunar.Core/Tunar.Core.csproj" />
+		<Project Path="src/Tunar.ViewModels.Abstractions/Tunar.ViewModels.Abstractions.csproj" />
+		<Project Path="src/Tunar.ViewModels/Tunar.ViewModels.csproj" />
+		<Project Path="src/Tunar.ViewModels.Design/Tunar.ViewModels.Design.csproj" />
+		<Project Path="src/Tunar.App/Tunar.App.csproj" />
+	</Folder>
+	<Folder Name="/tests/">
+		<Project Path="tests/Tunar.Protocol.Tests/Tunar.Protocol.Tests.csproj" />
+		<Project Path="tests/Tunar.Core.Tests/Tunar.Core.Tests.csproj" />
+		<Project Path="tests/Tunar.ViewModels.Tests/Tunar.ViewModels.Tests.csproj" />
+	</Folder>
 </Solution>

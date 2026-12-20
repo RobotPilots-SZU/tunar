@@ -1,5 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <RootNamespace>Tunar.Protocol</RootNamespace>
-  </PropertyGroup>
+	<PropertyGroup>
+		<RootNamespace>Tunar.Protocol</RootNamespace>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Google.Protobuf" />
+		<PackageReference Include="Grpc.Tools" PrivateAssets="All" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Tunar.Models\Tunar.Models.csproj" />
+	</ItemGroup>
+	<ItemGroup Condition="'$(RpProtoDir)' != ''">
+		<Protobuf
+			Include="$(RpProtoDir)/proto/robotpilots/proto/tuning/tuning.proto"
+			ProtoRoot="$(RpProtoDir)/proto"
+			GrpcServices="None"
+			Access="Internal"
+		/>
+	</ItemGroup>
 </Project>

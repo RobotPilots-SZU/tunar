@@ -1,8 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <RootNamespace>Tunar.Core</RootNamespace>
-  </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\Tunar.Protocol\Tunar.Protocol.csproj" />
-  </ItemGroup>
+	<PropertyGroup>
+		<RootNamespace>Tunar.Core</RootNamespace>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="R3" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Tunar.Models\Tunar.Models.csproj" />
+		<ProjectReference Include="..\Tunar.Protocol\Tunar.Protocol.csproj" />
+	</ItemGroup>
 </Project>
