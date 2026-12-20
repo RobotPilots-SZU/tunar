@@ -19,7 +19,7 @@ public interface IWaveformSeriesViewModel
 
 public interface IWaveformWindowViewModel : IDisposable
 {
-	string WindowId { get; }
+	int WindowId { get; }
 	IReadOnlyBindableReactiveProperty<string> Title { get; }
 	IReadOnlyBindableReactiveProperty<ImmutableArray<IWaveformSeriesViewModel>> Series { get; }
 	IReadOnlyBindableReactiveProperty<bool> IsPaused { get; }

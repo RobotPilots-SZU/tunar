@@ -45,7 +45,7 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 		_ = EditValueText.AddTo(disposables);
 		_ = IsSubscribed.AddTo(disposables);
 		_ = PeriodMs.AddTo(disposables);
-		_ = AssignedWaveformWindowId.AddTo(disposables);
+		_ = AssignedWaveformWindowTitle.AddTo(disposables);
 
 		DisplayName = workspace.MappingsChanged
 			.Select(_ => ResolveDisplayName())
@@ -92,9 +92,11 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 			.Subscribe(_ => SyncStreamState(null))
 			.AddTo(disposables);
 
-		_ = workspace.WaveformWindowRemoved
-			.Where(windowId => AssignedWaveformWindowId.Value == windowId)
-			.Subscribe(_ => AssignedWaveformWindowId.Value = null)
+		_ = workspace.WaveformWindowsChanged
+			.Where(_ => ActiveStreamId.HasValue)
+			.Subscribe(_ =>
+				AssignedWaveformWindowTitle.Value =
+					workspace.FindAssignedWindowTitle(ActiveStreamId!.Value))
 			.AddTo(disposables);
 	}
 
@@ -109,7 +111,8 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 	public BindableReactiveProperty<string> EditValueText { get; } = new(string.Empty);
 	public BindableReactiveProperty<bool> IsSubscribed { get; } = new(false);
 	public BindableReactiveProperty<uint> PeriodMs { get; } = new(DefaultPeriodMs);
-	public BindableReactiveProperty<string?> AssignedWaveformWindowId { get; } = new(null);
+	public BindableReactiveProperty<string> AssignedWaveformWindowTitle { get; }
+		= new(string.Empty);
 	public IReadOnlyBindableReactiveProperty<string?> ErrorMessage { get; }
 	public ReactiveCommand<Unit> ReadCommand { get; }
 	public ReactiveCommand<Unit> WriteCommand { get; }
@@ -132,20 +135,20 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 		errorStream.OnNext(null);
 	}
 
-	public void SyncStreamState(StreamConfig? config, string? assignedWindowId = null)
+	public void SyncStreamState(StreamConfig? config, string? assignedWindowTitle = null)
 	{
 		if (config is null)
 		{
 			ActiveStreamId = null;
 			IsSubscribed.Value = false;
-			AssignedWaveformWindowId.Value = null;
+			AssignedWaveformWindowTitle.Value = string.Empty;
 			return;
 		}
 
 		ActiveStreamId = config.StreamId;
 		PeriodMs.Value = config.PeriodMs;
 		IsSubscribed.Value = config.Enabled;
-		AssignedWaveformWindowId.Value = assignedWindowId;
+		AssignedWaveformWindowTitle.Value = assignedWindowTitle ?? string.Empty;
 	}
 
 	public void Dispose() => disposables.Dispose();
@@ -252,7 +255,9 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 					.ConfigureAwait(false);
 
 				ActiveStreamId = streamId;
-				workspace.UpsertStream(config, Label, AssignedWaveformWindowId.Value);
+				int? targetWindowId = workspace.FindWindowIdByTitle(
+					AssignedWaveformWindowTitle.Value);
+				workspace.UpsertStream(config, Label, targetWindowId);
 			}
 			else if (ActiveStreamId is uint existingId)
 			{

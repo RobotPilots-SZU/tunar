@@ -14,7 +14,7 @@ public interface IPropertyWindowViewModel : IDisposable
 	IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
 		AvailableWaveformWindows
 	{ get; }
-	IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowIds
+	IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowTitles
 	{ get; }
 	IReadOnlyBindableReactiveProperty<bool> CanUndo { get; }
 	IReadOnlyBindableReactiveProperty<bool> CanRedo { get; }

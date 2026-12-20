@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using System.IO.Enumeration;
 using System.Text;
 
 using R3;
@@ -27,11 +28,11 @@ public sealed class TuningWorkspaceService : IDisposable
 	readonly Subject<Unit> mappingsChanged = new();
 	readonly Subject<Unit> propertyWindowRequested = new();
 	readonly Subject<WaveformWindowConfig> waveformWindowRequested = new();
-	readonly Subject<string> waveformWindowRemoved = new();
+	readonly Subject<int> waveformWindowRemoved = new();
 	readonly Subject<uint> streamRemovedFromWindow = new();
 
 	ImmutableDictionary<string, InstanceTemplate> templates = [];
-	int waveformWindowCounter;
+	int nextWaveformWindowId;
 
 	public TuningWorkspaceService()
 	{
@@ -50,8 +51,8 @@ public sealed class TuningWorkspaceService : IDisposable
 		WaveformWindows = windowsShared
 			.ToReadOnlyBindableReactiveProperty([])
 			.AddTo(disposables);
-		WaveformWindowIds = windowsShared
-			.Select(static list => list.Select(static w => w.Id).ToImmutableArray())
+		WaveformWindowTitles = windowsShared
+			.Select(static list => list.Select(static w => w.Title).ToImmutableArray())
 			.ToReadOnlyBindableReactiveProperty([])
 			.AddTo(disposables);
 		_ = windowsShared.Connect().AddTo(disposables);
@@ -66,7 +67,8 @@ public sealed class TuningWorkspaceService : IDisposable
 	{ get; }
 	public Observable<ImmutableArray<WaveformWindowConfig>> WaveformWindowsChanged
 		=> waveformWindowsStream;
-	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> WaveformWindowIds { get; }
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> WaveformWindowTitles
+	{ get; }
 	public IReadOnlyBindableReactiveProperty<bool> IsStreamingEnabled { get; }
 	public Observable<ImmutableArray<(StreamConfig Config, string Label)>> StreamsChanged
 		=> streamsChanged;
@@ -76,7 +78,7 @@ public sealed class TuningWorkspaceService : IDisposable
 	public Observable<Unit> MappingsChanged => mappingsChanged;
 	public Observable<Unit> PropertyWindowRequested => propertyWindowRequested;
 	public Observable<WaveformWindowConfig> WaveformWindowRequested => waveformWindowRequested;
-	public Observable<string> WaveformWindowRemoved => waveformWindowRemoved;
+	public Observable<int> WaveformWindowRemoved => waveformWindowRemoved;
 	public Observable<uint> StreamRemovedFromWindow => streamRemovedFromWindow;
 
 	public ImmutableArray<(StreamConfig Config, string Label)> ActiveStreamsSnapshot
@@ -97,20 +99,18 @@ public sealed class TuningWorkspaceService : IDisposable
 
 	public void CreateWaveformWindow()
 	{
-		waveformWindowCounter++;
-		string id = string.Create(
-			CultureInfo.InvariantCulture,
-			$"waveform-{waveformWindowCounter}");
+		nextWaveformWindowId++;
+		int id = nextWaveformWindowId;
 		string title = string.Format(
 			CultureInfo.CurrentCulture,
 			WaveformTitleFormat,
-			waveformWindowCounter);
+			id);
 
 		var config = new WaveformWindowConfig(id, title, []);
 		waveformWindowsStream.OnNext(WaveformWindows.Value.Add(config));
 	}
 
-	public void OpenWaveformWindow(string windowId)
+	public void OpenWaveformWindow(int windowId)
 	{
 		if (WaveformWindows.Value.FirstOrDefault(w => w.Id == windowId) is { } config)
 		{
@@ -118,7 +118,7 @@ public sealed class TuningWorkspaceService : IDisposable
 		}
 	}
 
-	public void RenameWaveformWindow(string windowId, string newTitle)
+	public void RenameWaveformWindow(int windowId, string newTitle)
 	{
 		string trimmed = newTitle.Trim();
 		if (string.IsNullOrEmpty(trimmed))
@@ -149,7 +149,7 @@ public sealed class TuningWorkspaceService : IDisposable
 		}
 	}
 
-	public void RemoveWaveformWindow(string windowId)
+	public void RemoveWaveformWindow(int windowId)
 	{
 		var current = WaveformWindows.Value;
 		var updated = current.RemoveAll(w => w.Id == windowId);
@@ -167,6 +167,13 @@ public sealed class TuningWorkspaceService : IDisposable
 		foreach (var existing in WaveformWindows.Value)
 		{
 			waveformWindowRemoved.OnNext(existing.Id);
+		}
+
+		if (windows.Length > 0)
+		{
+			nextWaveformWindowId = Math.Max(
+				nextWaveformWindowId,
+				windows.Max(static w => w.Id));
 		}
 
 		waveformWindowsStream.OnNext(windows);
@@ -282,7 +289,7 @@ public sealed class TuningWorkspaceService : IDisposable
 			foreach (string pattern in rule.Patterns)
 			{
 				if (!string.IsNullOrWhiteSpace(pattern)
-					&& System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(
+					&& FileSystemName.MatchesSimpleExpression(
 						pattern.Trim(),
 						fullName,
 						ignoreCase: true))
@@ -296,7 +303,7 @@ public sealed class TuningWorkspaceService : IDisposable
 	}
 
 	public ImmutableArray<(StreamConfig Config, string Label)> ResolveSeriesForWindow(
-		string windowId)
+		int windowId)
 	{
 		var config = WaveformWindows.Value.FirstOrDefault(w => w.Id == windowId);
 		if (config is null)
@@ -335,7 +342,7 @@ public sealed class TuningWorkspaceService : IDisposable
 
 	public void SetStreamingEnabled(bool enabled) => streamingEnabledStream.OnNext(enabled);
 
-	public void UpsertStream(StreamConfig config, string label, string? targetWindowId)
+	public void UpsertStream(StreamConfig config, string label, int? targetWindowId)
 	{
 		activeStreams[config.StreamId] = (config, label);
 		AssignStreamToWindow(config.StreamId, targetWindowId);
@@ -357,7 +364,7 @@ public sealed class TuningWorkspaceService : IDisposable
 		}
 	}
 
-	public void RemoveSeriesFromWindow(string windowId, uint streamId)
+	public void RemoveSeriesFromWindow(int windowId, uint streamId)
 	{
 		var current = WaveformWindows.Value;
 		var builder = ImmutableArray.CreateBuilder<WaveformWindowConfig>(current.Length);
@@ -386,9 +393,32 @@ public sealed class TuningWorkspaceService : IDisposable
 
 	public void NotifyHistoryChanged() => historyChanged.OnNext(Unit.Default);
 
-	public string? FindAssignedWindowId(uint streamId)
+	public int? FindAssignedWindowId(uint streamId)
 		=> WaveformWindows.Value
 			.FirstOrDefault(window => window.StreamIds.Contains(streamId))?.Id;
+
+	public string FindAssignedWindowTitle(uint streamId)
+		=> WaveformWindows.Value
+			.FirstOrDefault(window => window.StreamIds.Contains(streamId))?.Title
+			?? string.Empty;
+
+	public int? FindWindowIdByTitle(string? title)
+	{
+		if (string.IsNullOrWhiteSpace(title))
+		{
+			return null;
+		}
+
+		string trimmed = title.Trim();
+		return WaveformWindows.Value
+			.FirstOrDefault(w => string.Equals(w.Title, trimmed, StringComparison.OrdinalIgnoreCase))
+			?.Id;
+	}
+
+	public string FindWindowTitleById(int windowId)
+		=> WaveformWindows.Value
+			.FirstOrDefault(w => w.Id == windowId)?.Title
+			?? string.Empty;
 
 	public uint AllocateStreamId()
 	{
@@ -403,7 +433,7 @@ public sealed class TuningWorkspaceService : IDisposable
 
 	public void Dispose() => disposables.Dispose();
 
-	void AssignStreamToWindow(uint streamId, string? targetWindowId)
+	void AssignStreamToWindow(uint streamId, int? targetWindowId)
 	{
 		var current = WaveformWindows.Value;
 		var builder = ImmutableArray.CreateBuilder<WaveformWindowConfig>(current.Length);
@@ -412,8 +442,7 @@ public sealed class TuningWorkspaceService : IDisposable
 		foreach (var window in current)
 		{
 			bool hasStream = window.StreamIds.Contains(streamId);
-			bool shouldHaveStream = !string.IsNullOrEmpty(targetWindowId)
-				&& window.Id == targetWindowId;
+			bool shouldHaveStream = targetWindowId.HasValue && window.Id == targetWindowId.Value;
 
 			if (shouldHaveStream && !hasStream)
 			{

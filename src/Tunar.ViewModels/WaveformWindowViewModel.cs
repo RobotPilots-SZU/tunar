@@ -73,7 +73,7 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 			.AddTo(disposables);
 	}
 
-	public string WindowId { get; private set; } = string.Empty;
+	public int WindowId { get; private set; }
 	public IReadOnlyBindableReactiveProperty<string> Title { get; }
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<IWaveformSeriesViewModel>> Series
 	{ get; }

@@ -113,7 +113,7 @@ public readonly record struct StreamStats(
 	double EstimatedHz);
 
 public sealed record WaveformWindowConfig(
-	string Id,
+	int Id,
 	string Title,
 	ImmutableArray<uint> StreamIds);
 

@@ -124,8 +124,8 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<InstanceViewModel>> Instances { get; }
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
 		AvailableWaveformWindows => workspace.WaveformWindows;
-	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowIds
-		=> workspace.WaveformWindowIds;
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowTitles
+		=> workspace.WaveformWindowTitles;
 	public IReadOnlyBindableReactiveProperty<bool> CanUndo { get; }
 	public IReadOnlyBindableReactiveProperty<bool> CanRedo { get; }
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
@@ -305,7 +305,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 					{
 						item.SyncStreamState(
 							existingStream,
-							workspace.FindAssignedWindowId(existingStream.StreamId));
+							workspace.FindAssignedWindowTitle(existingStream.StreamId));
 						discoveredStreams.Add((existingStream, item.Label));
 					}
 

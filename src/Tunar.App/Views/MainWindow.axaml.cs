@@ -14,7 +14,7 @@ namespace Tunar.App.Views;
 public partial class MainWindow : Window
 {
 	readonly IMainViewModel viewModel = null!;
-	readonly Dictionary<string, Window> openWaveformWindows = [];
+	readonly Dictionary<int, Window> openWaveformWindows = [];
 	readonly CompositeDisposable disposables = [];
 	Window? openPropertyWindow;
 
@@ -124,8 +124,7 @@ public partial class MainWindow : Window
 	{
 		if (sender is TextBox { DataContext: WaveformWindowConfig config, Text: string text })
 		{
-			viewModel.RenameWaveformWindowCommand.Execute(
-				new WaveformWindowRenameRequest(config.Id, text));
+			SubmitWaveformRename(config, text);
 		}
 	}
 
@@ -134,9 +133,23 @@ public partial class MainWindow : Window
 		if (e.Key == Avalonia.Input.Key.Enter
 			&& sender is TextBox { DataContext: WaveformWindowConfig config, Text: string text })
 		{
-			viewModel.RenameWaveformWindowCommand.Execute(
-				new WaveformWindowRenameRequest(config.Id, text));
+			SubmitWaveformRename(config, text);
 		}
+	}
+
+	void SubmitWaveformRename(WaveformWindowConfig config, string rawText)
+	{
+		string trimmed = rawText.Trim();
+		if (string.IsNullOrEmpty(trimmed)
+			|| string.Equals(trimmed, config.Title, StringComparison.Ordinal))
+		{
+			return;
+		}
+
+		int id = config.Id;
+		Dispatcher.UIThread.Post(() =>
+			viewModel.RenameWaveformWindowCommand.Execute(
+				new WaveformWindowRenameRequest(id, trimmed)));
 	}
 
 	void OnRemoveWaveformItemClick(object? sender, RoutedEventArgs e)

@@ -135,7 +135,7 @@ public sealed class TuningServiceTests
 				Port: 1902,
 				Streams: [new PresetStreamEntry(0, "wave", "out", 5, true)],
 				Properties: [new PresetPropertyEntry("wave", "amp", PropertyType.F32, "2.5")],
-				WaveformWindows: [new WaveformWindowConfig("waveform-1", "Waveform 1", [0])],
+				WaveformWindows: [new WaveformWindowConfig(1, "Waveform 1", [0])],
 				Templates: [template],
 				InstanceAliases: aliases,
 				InstanceTemplateBindings: bindings,
@@ -147,7 +147,7 @@ public sealed class TuningServiceTests
 			_ = Assert.Single(loaded.Streams);
 			_ = Assert.Single(loaded.Properties);
 			var window = Assert.Single(loaded.WaveformWindows);
-			Assert.Equal("waveform-1", window.Id);
+			Assert.Equal(1, window.Id);
 			Assert.Equal<uint>([0u], window.StreamIds);
 			var loadedTemplate = Assert.Single(loaded.Templates);
 			Assert.Equal("WaveGen", loadedTemplate.TemplateName);

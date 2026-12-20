@@ -231,8 +231,8 @@
 														<AutoCompleteBox Grid.Column="0"
 														                 Margin="0,0,4,0"
 														                 ToolTip.Tip="{DynamicResource String.Property.WindowTooltip}"
-														                 ItemsSource="{Binding #RootWindow.((vm:IPropertyWindowViewModel)DataContext).AvailableWaveformWindowIds.Value}"
-														                 Text="{Binding AssignedWaveformWindowId.Value, Mode=TwoWay}"
+														                 ItemsSource="{Binding #RootWindow.((vm:IPropertyWindowViewModel)DataContext).AvailableWaveformWindowTitles.Value}"
+														                 Text="{Binding AssignedWaveformWindowTitle.Value, Mode=TwoWay}"
 														                 FilterMode="Contains"
 														                 MinimumPrefixLength="0" />
 														<Button Grid.Column="1"

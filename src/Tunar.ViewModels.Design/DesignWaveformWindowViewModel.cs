@@ -29,13 +29,13 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 	uint elapsedMs;
 
 	public DesignWaveformWindowViewModel()
-		: this("Waveform", "design-waveform-1")
+		: this("Waveform", 1)
 	{
 	}
 
 	public DesignWaveformWindowViewModel(
 		string title,
-		string windowId = "design-waveform-1")
+		int windowId = 1)
 	{
 		WindowId = windowId;
 		this.title = new BindableReactiveProperty<string>(title);
@@ -92,7 +92,7 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 			.AddTo(ref disposables);
 	}
 
-	public string WindowId { get; }
+	public int WindowId { get; }
 
 	public IReadOnlyBindableReactiveProperty<string> Title => title;
 

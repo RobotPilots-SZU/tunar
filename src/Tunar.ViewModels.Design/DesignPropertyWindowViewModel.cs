@@ -21,7 +21,7 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 
 	public DesignPropertyWindowViewModel()
 		: this(new BindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>(
-			[new WaveformWindowConfig("design-waveform-1", "Waveform 1", [1, 2, 3, 4])]))
+			[new WaveformWindowConfig(1, "Waveform 1", [1, 2, 3, 4])]))
 	{
 	}
 
@@ -30,8 +30,8 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 			availableWaveformWindows)
 	{
 		AvailableWaveformWindows = availableWaveformWindows;
-		AvailableWaveformWindowIds = availableWaveformWindows
-			.Select(static list => list.Select(static w => w.Id).ToImmutableArray())
+		AvailableWaveformWindowTitles = availableWaveformWindows
+			.Select(static list => list.Select(static w => w.Title).ToImmutableArray())
 			.ToReadOnlyBindableReactiveProperty([])
 			.AddTo(ref disposables);
 
@@ -93,7 +93,7 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 		AvailableWaveformWindows
 	{ get; }
 
-	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowIds
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowTitles
 	{ get; }
 
 	public IReadOnlyBindableReactiveProperty<bool> CanUndo => canUndo;

@@ -143,11 +143,11 @@ public sealed class ViewModelsTests
 		propertyVm.RedoCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => freqItem.CurrentValueText.Value == "4.5");
 
-		// Assign outItem stream specifically to the second waveform window
-		string targetWindowId = receivedA[1].WindowId;
+		// Assign outItem stream specifically to the second waveform window by title (alias)
+		string targetWindowTitle = receivedA[1].Title.Value;
 		outItem.IsSubscribed.Value = true;
 		outItem.PeriodMs.Value = 20;
-		outItem.AssignedWaveformWindowId.Value = targetWindowId;
+		outItem.AssignedWaveformWindowTitle.Value = targetWindowTitle;
 		outItem.ApplyStreamCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => receivedA[1].Series.Value.Length == 1);
 
@@ -159,7 +159,7 @@ public sealed class ViewModelsTests
 		await WaitUntilAsync(() => receivedA[1].Series.Value.IsEmpty);
 		Assert.Empty(vm.WaveformWindows.Value[1].StreamIds);
 		Assert.False(outItem.IsSubscribed.Value);
-		Assert.Null(outItem.AssignedWaveformWindowId.Value);
+		Assert.Equal(string.Empty, outItem.AssignedWaveformWindowTitle.Value);
 	}
 
 	[Fact]
@@ -205,7 +205,7 @@ public sealed class ViewModelsTests
 		using var workspace = new TuningWorkspaceService();
 		var config = new StreamConfig(1, new PropertyRef(0, 1), 10, true);
 		using var vm = new WaveformWindowViewModel(service, csv, workspace)
-			.Initialize(new WaveformWindowConfig("waveform-test", "Test", [1]), [(config, "wave.out")]);
+			.Initialize(new WaveformWindowConfig(1, "Test", [1]), [(config, "wave.out")]);
 
 		var emitted = new List<StreamSample>();
 		int clearCount = 0;
@@ -295,9 +295,9 @@ public sealed class ViewModelsTests
 		using var workspace = new TuningWorkspaceService();
 		using var propertyVm = new PropertyWindowViewModel(service, history, workspace);
 
-		// WaveformWindowIds tracks created windows
+		// WaveformWindowTitles tracks created windows
 		workspace.CreateWaveformWindow();
-		_ = Assert.Single(propertyVm.AvailableWaveformWindowIds.Value);
+		_ = Assert.Single(propertyVm.AvailableWaveformWindowTitles.Value);
 
 		propertyVm.DiscoverCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => propertyVm.Instances.Value.Length == 1);

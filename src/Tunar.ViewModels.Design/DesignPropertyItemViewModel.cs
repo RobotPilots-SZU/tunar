@@ -45,7 +45,7 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 		EditValueText = new BindableReactiveProperty<string>(initialValue);
 		IsSubscribed = new BindableReactiveProperty<bool>(initialSubscribed);
 		PeriodMs = new BindableReactiveProperty<uint>(initialPeriodMs);
-		AssignedWaveformWindowId = new BindableReactiveProperty<string?>(null);
+		AssignedWaveformWindowTitle = new BindableReactiveProperty<string>(string.Empty);
 
 		ReadCommand = new ReactiveCommand<Unit>();
 		_ = ReadCommand.Subscribe(_ =>
@@ -98,7 +98,7 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 
 	public BindableReactiveProperty<uint> PeriodMs { get; }
 
-	public BindableReactiveProperty<string?> AssignedWaveformWindowId { get; }
+	public BindableReactiveProperty<string> AssignedWaveformWindowTitle { get; }
 
 	public IReadOnlyBindableReactiveProperty<string?> ErrorMessage => errorMessage;
 
@@ -122,7 +122,7 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 		EditValueText.Dispose();
 		IsSubscribed.Dispose();
 		PeriodMs.Dispose();
-		AssignedWaveformWindowId.Dispose();
+		AssignedWaveformWindowTitle.Dispose();
 		errorMessage.Dispose();
 	}
 }

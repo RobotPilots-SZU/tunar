@@ -14,10 +14,10 @@ public sealed class DesignMainViewModel : IMainViewModel
 	readonly BindableReactiveProperty<bool> isStreamingEnabled = new(true);
 	readonly BindableReactiveProperty<string?> statusMessage = new("Design mode");
 	readonly BindableReactiveProperty<ImmutableArray<WaveformWindowConfig>> waveformWindows =
-		new([new WaveformWindowConfig("design-waveform-1", "Waveform 1", [1, 2, 3, 4])]);
+		new([new WaveformWindowConfig(1, "Waveform 1", [1, 2, 3, 4])]);
 	readonly Subject<IPropertyWindowViewModel> propertyWindowRequested = new();
 	readonly Subject<IWaveformWindowViewModel> waveformWindowRequested = new();
-	readonly Dictionary<string, DesignWaveformWindowViewModel> waveformWindowVms = [];
+	readonly Dictionary<int, DesignWaveformWindowViewModel> waveformWindowVms = [];
 	DesignPropertyWindowViewModel? propertyWindowVm;
 	DisposableBag disposables;
 	int windowCounter = 1;
@@ -52,9 +52,7 @@ public sealed class DesignMainViewModel : IMainViewModel
 		_ = CreateWaveformWindowCommand.Subscribe(_ =>
 		{
 			windowCounter++;
-			string id = string.Create(
-				CultureInfo.InvariantCulture,
-				$"design-waveform-{windowCounter}");
+			int id = windowCounter;
 			string title = string.Create(
 				CultureInfo.InvariantCulture,
 				$"Waveform {windowCounter}");
@@ -64,7 +62,7 @@ public sealed class DesignMainViewModel : IMainViewModel
 			waveformWindowVms[id] = vm;
 		}).AddTo(ref disposables);
 
-		OpenWaveformWindowCommand = new ReactiveCommand<string>();
+		OpenWaveformWindowCommand = new ReactiveCommand<int>();
 		_ = OpenWaveformWindowCommand.Subscribe(id =>
 		{
 			var config = waveformWindows.Value.FirstOrDefault(w => w.Id == id);
@@ -82,7 +80,7 @@ public sealed class DesignMainViewModel : IMainViewModel
 			waveformWindowRequested.OnNext(vm);
 		}).AddTo(ref disposables);
 
-		RemoveWaveformWindowCommand = new ReactiveCommand<string>();
+		RemoveWaveformWindowCommand = new ReactiveCommand<int>();
 		_ = RemoveWaveformWindowCommand.Subscribe(id =>
 		{
 			waveformWindows.Value = waveformWindows.Value.RemoveAll(w => w.Id == id);
@@ -130,9 +128,9 @@ public sealed class DesignMainViewModel : IMainViewModel
 
 	public ReactiveCommand<Unit> CreateWaveformWindowCommand { get; }
 
-	public ReactiveCommand<string> OpenWaveformWindowCommand { get; }
+	public ReactiveCommand<int> OpenWaveformWindowCommand { get; }
 
-	public ReactiveCommand<string> RemoveWaveformWindowCommand { get; }
+	public ReactiveCommand<int> RemoveWaveformWindowCommand { get; }
 
 	public ReactiveCommand<WaveformWindowRenameRequest> RenameWaveformWindowCommand { get; }
 

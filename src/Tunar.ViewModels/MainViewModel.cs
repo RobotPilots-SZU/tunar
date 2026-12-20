@@ -24,7 +24,7 @@ public sealed class MainViewModel : IMainViewModel
 	readonly Func<PropertyWindowViewModel> propertyWindowFactory;
 	readonly Func<WaveformWindowViewModel> waveformWindowFactory;
 	readonly CompositeDisposable disposables = [];
-	readonly Dictionary<string, WaveformWindowViewModel> waveformWindowVms = [];
+	readonly Dictionary<int, WaveformWindowViewModel> waveformWindowVms = [];
 	readonly Subject<string?> statusStream = new();
 	ImmutableArray<PropertyItemViewModel> knownPropertyItems = [];
 	PropertyWindowViewModel? propertyWindowVm;
@@ -78,12 +78,12 @@ public sealed class MainViewModel : IMainViewModel
 			.Subscribe(_ => workspace.CreateWaveformWindow())
 			.AddTo(disposables);
 
-		OpenWaveformWindowCommand = new ReactiveCommand<string>().AddTo(disposables);
+		OpenWaveformWindowCommand = new ReactiveCommand<int>().AddTo(disposables);
 		_ = OpenWaveformWindowCommand
 			.Subscribe(workspace.OpenWaveformWindow)
 			.AddTo(disposables);
 
-		RemoveWaveformWindowCommand = new ReactiveCommand<string>().AddTo(disposables);
+		RemoveWaveformWindowCommand = new ReactiveCommand<int>().AddTo(disposables);
 		_ = RemoveWaveformWindowCommand
 			.Subscribe(workspace.RemoveWaveformWindow)
 			.AddTo(disposables);
@@ -122,8 +122,8 @@ public sealed class MainViewModel : IMainViewModel
 	public ReactiveCommand<string> LoadPresetCommand { get; }
 	public ReactiveCommand<Unit> OpenPropertyWindowCommand { get; }
 	public ReactiveCommand<Unit> CreateWaveformWindowCommand { get; }
-	public ReactiveCommand<string> OpenWaveformWindowCommand { get; }
-	public ReactiveCommand<string> RemoveWaveformWindowCommand { get; }
+	public ReactiveCommand<int> OpenWaveformWindowCommand { get; }
+	public ReactiveCommand<int> RemoveWaveformWindowCommand { get; }
 	public ReactiveCommand<WaveformWindowRenameRequest> RenameWaveformWindowCommand { get; }
 	public Observable<IPropertyWindowViewModel> PropertyWindowRequested { get; }
 	public Observable<IWaveformWindowViewModel> WaveformWindowRequested { get; }
@@ -157,7 +157,7 @@ public sealed class MainViewModel : IMainViewModel
 		return vm;
 	}
 
-	void DisposeWaveformWindow(string windowId)
+	void DisposeWaveformWindow(int windowId)
 	{
 		if (waveformWindowVms.Remove(windowId, out var vm))
 		{
@@ -308,8 +308,9 @@ public sealed class MainViewModel : IMainViewModel
 				await tuningService
 					.SetStreamAsync(config, cancellationToken)
 					.ConfigureAwait(false);
-				string? windowId = workspace.FindAssignedWindowId(entry.StreamId);
-				item.SyncStreamState(config, windowId);
+				int? windowId = workspace.FindAssignedWindowId(entry.StreamId);
+				string windowTitle = workspace.FindAssignedWindowTitle(entry.StreamId);
+				item.SyncStreamState(config, windowTitle);
 				workspace.UpsertStream(config, item.Label, windowId);
 			}
 
