@@ -37,7 +37,6 @@ public sealed class App : Application, IDisposable
 			return new DesignMainViewModel();
 		}
 
-		// TODO: wire Jab TunarViewModelsModule after merging viewmodel branch
 		serviceProvider = new AppServiceProvider();
 		return serviceProvider.GetService<IMainViewModel>();
 	}

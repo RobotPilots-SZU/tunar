@@ -1,13 +1,11 @@
 using Jab;
 
-using Tunar.ViewModels.Abstractions;
-using Tunar.ViewModels.Design;
+using Tunar.ViewModels;
 
 namespace Tunar.App;
 
-// TODO: wire Jab TunarViewModelsModule after merging viewmodel branch
 [ServiceProvider]
-[Singleton(typeof(IMainViewModel), typeof(DesignMainViewModel))]
+[Import<ITunarViewModelsModule>]
 public partial class AppServiceProvider
 {
 }
