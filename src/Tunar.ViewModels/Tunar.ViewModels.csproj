@@ -7,6 +7,9 @@
 		<PackageReference Include="R3" />
 	</ItemGroup>
 	<ItemGroup>
+		<InternalsVisibleTo Include="Tunar.ViewModels.Tests" />
+	</ItemGroup>
+	<ItemGroup>
 		<ProjectReference Include="..\Tunar.Models\Tunar.Models.csproj" />
 		<ProjectReference Include="..\Tunar.Core\Tunar.Core.csproj" />
 		<ProjectReference Include="..\Tunar.ViewModels.Abstractions\Tunar.ViewModels.Abstractions.csproj" />

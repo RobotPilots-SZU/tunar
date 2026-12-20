@@ -1,0 +1,343 @@
+using System.Collections.Immutable;
+
+using R3;
+
+using Tunar.Core.Services;
+using Tunar.Models;
+using Tunar.ViewModels.Abstractions;
+using Tunar.ViewModels.Resources;
+
+using Xunit;
+
+namespace Tunar.ViewModels.Tests;
+
+public sealed class ViewModelsTests
+{
+	[Fact]
+	public async Task ConnectionViewModelConnectsHandshakesAndClearsCapabilitiesOnDisconnect()
+	{
+		var service = new FakeTuningService();
+		using var vm = new ConnectionViewModel(service);
+
+		Assert.Equal(ConnectionState.Disconnected, vm.State.Value);
+		Assert.Null(vm.Capabilities.Value);
+		Assert.True(vm.ConnectCommand.CanExecute());
+		Assert.False(vm.DisconnectCommand.CanExecute());
+
+		vm.ConnectCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => vm.Capabilities.Value is not null);
+
+		Assert.Equal(ConnectionState.Connected, vm.State.Value);
+		Assert.Equal(16u, vm.Capabilities.Value!.MaxStreams);
+		Assert.False(vm.ConnectCommand.CanExecute());
+		Assert.True(vm.DisconnectCommand.CanExecute());
+
+		vm.DisconnectCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => vm.State.Value == ConnectionState.Disconnected);
+
+		Assert.Null(vm.Capabilities.Value);
+		Assert.True(vm.ConnectCommand.CanExecute());
+	}
+
+	[Fact]
+	public async Task ConnectionViewModelValidatesHostAndPortWithResxStrings()
+	{
+		var service = new FakeTuningService();
+		using var vm = new ConnectionViewModel(service);
+
+		vm.Host.Value = "   ";
+		vm.ConnectCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => vm.ErrorMessage.Value is not null);
+		Assert.Equal(Strings.ConnectionHostEmpty, vm.ErrorMessage.Value);
+
+		vm.Host.Value = "127.0.0.1";
+		vm.Port.Value = 70000;
+		vm.ConnectCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => vm.ErrorMessage.Value == Strings.ConnectionPortOutOfRange);
+	}
+
+	[Fact]
+	public async Task MainViewModelInitialUndoRedoStateAndShareBehavior()
+	{
+		var service = new FakeTuningService();
+		var presets = new FakePresetService();
+		var csv = new FakeCsvExportService();
+		var history = new PropertyEditHistory();
+		using var connection = new ConnectionViewModel(service);
+		using var vm = new MainViewModel(service, presets, csv, history, connection);
+
+		Assert.False(vm.CanUndo.Value);
+		Assert.False(vm.CanRedo.Value);
+		Assert.False(vm.UndoCommand.CanExecute());
+		Assert.False(vm.RedoCommand.CanExecute());
+
+		// Multiple subscribers to WaveformWindowRequested must share the single window instance
+		var receivedA = new List<IWaveformWindowViewModel>();
+		var receivedB = new List<IWaveformWindowViewModel>();
+		using var subA = vm.WaveformWindowRequested.Subscribe(receivedA.Add);
+		using var subB = vm.WaveformWindowRequested.Subscribe(receivedB.Add);
+
+		vm.OpenWaveformWindowCommand.Execute(Unit.Default);
+
+		_ = Assert.Single(receivedA);
+		_ = Assert.Single(receivedB);
+		Assert.Same(receivedA[0], receivedB[0]);
+		receivedA[0].Dispose();
+
+		// Discover populates Instances and IsStreamingEnabled through shared discoverResults
+		vm.DiscoverCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => vm.Instances.Value.Length == 1);
+
+		Assert.True(vm.IsStreamingEnabled.Value);
+		var freqItem = vm.Instances.Value[0].Properties[0];
+		var outItem = vm.Instances.Value[0].Properties[1];
+		Assert.False(freqItem.IsReadOnly);
+		Assert.True(outItem.IsReadOnly);
+		Assert.True(freqItem.WriteCommand.CanExecute());
+		Assert.False(outItem.WriteCommand.CanExecute());
+
+		// Read -> Write (records history) -> Undo -> Redo
+		freqItem.ReadCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => freqItem.CurrentValueText.Value == "1");
+
+		freqItem.EditValueText.Value = "4.5";
+		freqItem.WriteCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => freqItem.CurrentValueText.Value == "4.5");
+
+		Assert.True(vm.CanUndo.Value);
+		Assert.True(vm.UndoCommand.CanExecute());
+		Assert.False(vm.CanRedo.Value);
+
+		vm.UndoCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => freqItem.CurrentValueText.Value == "1");
+
+		Assert.False(vm.CanUndo.Value);
+		Assert.True(vm.CanRedo.Value);
+		Assert.True(vm.RedoCommand.CanExecute());
+
+		vm.RedoCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => freqItem.CurrentValueText.Value == "4.5");
+	}
+
+	[Fact]
+	public async Task MainViewModelToggleStreamingUpdatesState()
+	{
+		var service = new FakeTuningService();
+		var presets = new FakePresetService();
+		var csv = new FakeCsvExportService();
+		var history = new PropertyEditHistory();
+		using var connection = new ConnectionViewModel(service);
+		using var vm = new MainViewModel(service, presets, csv, history, connection);
+
+		vm.DiscoverCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => vm.Instances.Value.Length == 1);
+		Assert.True(vm.IsStreamingEnabled.Value);
+
+		vm.ToggleStreamingCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => !vm.IsStreamingEnabled.Value);
+		Assert.Equal(Strings.StreamingPaused, vm.StatusMessage.Value);
+
+		vm.ToggleStreamingCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => vm.IsStreamingEnabled.Value);
+		Assert.Equal(Strings.StreamingEnabled, vm.StatusMessage.Value);
+	}
+
+	[Fact]
+	public async Task WaveformWindowFiltersSamplesTracksPauseRecordClearAndExportsCsv()
+	{
+		var service = new FakeTuningService();
+		var csv = new FakeCsvExportService();
+		var config = new StreamConfig(1, new PropertyRef(0, 1), 10, true);
+		using var vm = new WaveformWindowViewModel("Test", service, csv, [(config, "wave.out")]);
+
+		var emitted = new List<StreamSample>();
+		int clearCount = 0;
+		using var subSamples = vm.Samples.Subscribe(emitted.Add);
+		using var subClear = vm.Cleared.Subscribe(_ => clearCount++);
+
+		// Unrelated stream is filtered out
+		service.EmitSample(new StreamSample(99, 0, 10, 9.0f));
+		service.EmitSample(new StreamSample(1, 0, 20, 1.5f));
+		_ = Assert.Single(emitted);
+		Assert.Equal(0, vm.RecordedSampleCount.Value);
+
+		// Pause blocks Samples emission, but recording still captures samples
+		vm.TogglePauseCommand.Execute(Unit.Default);
+		vm.ToggleRecordCommand.Execute(Unit.Default);
+		Assert.True(vm.IsPaused.Value);
+		Assert.True(vm.IsRecording.Value);
+
+		service.EmitSample(new StreamSample(1, 1, 30, 2.5f));
+		_ = Assert.Single(emitted);
+		Assert.Equal(1, vm.RecordedSampleCount.Value);
+
+		vm.ExportCsvCommand.Execute("out.csv");
+		await WaitUntilAsync(() => csv.LastExportedSamples.Length == 1);
+		Assert.Equal("out.csv", csv.LastFilePath);
+
+		// Clear resets recorded count and notifies Cleared
+		vm.ClearCommand.Execute(Unit.Default);
+		Assert.Equal(0, vm.RecordedSampleCount.Value);
+		Assert.Equal(1, clearCount);
+
+		// Stats stream flows into the series VM
+		service.EmitStats(new StreamStats(1, 5, 2, 100.0));
+		Assert.Equal(5u, vm.Series.Value[0].Stats.Value.ReceivedCount);
+		Assert.Equal(2u, vm.Series.Value[0].Stats.Value.DroppedCount);
+	}
+
+	[Fact]
+	public void PropertyValueParserHandlesInvalidInputsWithResxMessages()
+	{
+		Assert.False(PropertyValueParser.TryParse(PropertyType.F32, "", out _, out string? err));
+		Assert.Equal(Strings.ValueEmpty, err);
+
+		Assert.False(
+			PropertyValueParser.TryParse(PropertyType.Enum8, "999", out _, out err));
+		Assert.Equal(Strings.ValueInvalidEnum8, err);
+
+		Assert.True(
+			PropertyValueParser.TryParse(PropertyType.Bool, "true", out var boolVal, out err));
+		Assert.Null(err);
+		Assert.True(boolVal is bool b && b);
+	}
+
+	static async Task WaitUntilAsync(Func<bool> predicate, int timeoutMs = 2000)
+	{
+		var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+		while (!predicate())
+		{
+			if (DateTime.UtcNow >= deadline)
+			{
+				throw new TimeoutException("Timed out waiting for condition");
+			}
+
+			await Task.Delay(10);
+		}
+	}
+
+	sealed class FakeTuningService : ITuningService
+	{
+		readonly ReactiveProperty<ConnectionState> connectionState =
+			new(Models.ConnectionState.Disconnected);
+		readonly Subject<StreamSample> streamData = new();
+		readonly Subject<StreamStats> streamStats = new();
+		float freq = 1.0f;
+
+		public ReadOnlyReactiveProperty<ConnectionState> ConnectionState => connectionState;
+		public Observable<StreamSample> StreamData => streamData;
+		public Observable<StreamStats> StreamStats => streamStats;
+
+		public void EmitSample(StreamSample sample) => streamData.OnNext(sample);
+		public void EmitStats(StreamStats stats) => streamStats.OnNext(stats);
+
+		public Task ConnectAsync(
+			string host,
+			int port,
+			CancellationToken cancellationToken = default)
+		{
+			connectionState.Value = Models.ConnectionState.Connected;
+			return Task.CompletedTask;
+		}
+
+		public Task DisconnectAsync(CancellationToken cancellationToken = default)
+		{
+			connectionState.Value = Models.ConnectionState.Disconnected;
+			return Task.CompletedTask;
+		}
+
+		public Task<DeviceCapabilities> HelloAsync(
+			uint clientProtocolVersion = 1,
+			CancellationToken cancellationToken = default)
+			=> Task.FromResult(new DeviceCapabilities(1, 1, 16, 2, 256));
+
+		public Task<ImmutableArray<InstanceDescriptor>> DiscoverAllAsync(
+			CancellationToken cancellationToken = default)
+			=> Task.FromResult<ImmutableArray<InstanceDescriptor>>([
+				new InstanceDescriptor(0, "wave", 2, [
+					new PropertyDescriptor(0, "freq", PropertyType.F32, false),
+					new PropertyDescriptor(1, "out", PropertyType.F32, true),
+				]),
+			]);
+
+		public Task<(PropertyType Type, PropertyValue Value)> GetPropertyAsync(
+			PropertyRef target,
+			CancellationToken cancellationToken = default)
+			=> Task.FromResult<(PropertyType, PropertyValue)>((PropertyType.F32, freq));
+
+		public Task SetPropertyAsync(
+			PropertyRef target,
+			PropertyValue value,
+			CancellationToken cancellationToken = default)
+		{
+			freq = value is float f ? f : freq;
+			return Task.CompletedTask;
+		}
+
+		public Task SetStreamAsync(
+			StreamConfig config,
+			CancellationToken cancellationToken = default)
+			=> Task.CompletedTask;
+
+		public Task RemoveStreamAsync(
+			uint streamId,
+			CancellationToken cancellationToken = default)
+			=> Task.CompletedTask;
+
+		public Task ClearStreamsAsync(CancellationToken cancellationToken = default)
+			=> Task.CompletedTask;
+
+		public Task SetStreamingEnabledAsync(
+			bool enabled,
+			CancellationToken cancellationToken = default)
+			=> Task.CompletedTask;
+
+		public Task<StreamTableSnapshot> ListStreamsAsync(
+			CancellationToken cancellationToken = default)
+			=> Task.FromResult(new StreamTableSnapshot(true, []));
+
+		public ValueTask DisposeAsync()
+		{
+			streamData.Dispose();
+			streamStats.Dispose();
+			connectionState.Dispose();
+			return ValueTask.CompletedTask;
+		}
+	}
+
+	sealed class FakePresetService : IPresetService
+	{
+		public TunarPreset? LastSaved { get; private set; }
+
+		public Task SaveAsync(
+			string filePath,
+			TunarPreset preset,
+			CancellationToken cancellationToken = default)
+		{
+			LastSaved = preset;
+			return Task.CompletedTask;
+		}
+
+		public Task<TunarPreset> LoadAsync(
+			string filePath,
+			CancellationToken cancellationToken = default)
+			=> Task.FromResult(LastSaved ?? new TunarPreset("127.0.0.1", 1902, [], []));
+	}
+
+	sealed class FakeCsvExportService : ICsvExportService
+	{
+		public string? LastFilePath { get; private set; }
+		public StreamSample[] LastExportedSamples { get; private set; } = [];
+
+		public Task ExportSamplesAsync(
+			string filePath,
+			IReadOnlyList<StreamSample> samples,
+			IReadOnlyDictionary<uint, string>? streamNames = null,
+			CancellationToken cancellationToken = default)
+		{
+			LastFilePath = filePath;
+			LastExportedSamples = [.. samples];
+			return Task.CompletedTask;
+		}
+	}
+}

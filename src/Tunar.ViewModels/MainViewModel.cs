@@ -52,17 +52,15 @@ public sealed class MainViewModel : IMainViewModel
 			.AddTo(disposables);
 
 		var canUndoStream = historyChanged
-			.Prepend(default(Unit))
 			.Select(_ => editHistory.CanUndo)
-			.Share();
+			.Publish();
 		CanUndo = canUndoStream
 			.ToReadOnlyBindableReactiveProperty(editHistory.CanUndo)
 			.AddTo(disposables);
 
 		var canRedoStream = historyChanged
-			.Prepend(default(Unit))
 			.Select(_ => editHistory.CanRedo)
-			.Share();
+			.Publish();
 		CanRedo = canRedoStream
 			.ToReadOnlyBindableReactiveProperty(editHistory.CanRedo)
 			.AddTo(disposables);
@@ -72,7 +70,7 @@ public sealed class MainViewModel : IMainViewModel
 			.SelectAwait(DiscoverCoreAsync, AwaitOperation.Drop)
 			.Where(static result => result is not null)
 			.Select(static result => result!)
-			.Share();
+			.Publish();
 
 		Instances = discoverResults
 			.Select(static result => result.Instances)
@@ -92,18 +90,22 @@ public sealed class MainViewModel : IMainViewModel
 			.AddTo(disposables);
 
 		UndoCommand = canUndoStream
-			.ToReactiveCommand()
+			.ToReactiveCommand(editHistory.CanUndo)
 			.AddTo(disposables);
 		_ = UndoCommand
 			.SubscribeAwait((_, ct) => ApplyHistoryEditAsync(isUndo: true, ct), AwaitOperation.Drop)
 			.AddTo(disposables);
 
 		RedoCommand = canRedoStream
-			.ToReactiveCommand()
+			.ToReactiveCommand(editHistory.CanRedo)
 			.AddTo(disposables);
 		_ = RedoCommand
 			.SubscribeAwait((_, ct) => ApplyHistoryEditAsync(isUndo: false, ct), AwaitOperation.Drop)
 			.AddTo(disposables);
+
+		_ = canUndoStream.Connect().AddTo(disposables);
+		_ = canRedoStream.Connect().AddTo(disposables);
+		_ = discoverResults.Connect().AddTo(disposables);
 
 		SavePresetCommand = new ReactiveCommand<string>().AddTo(disposables);
 		_ = SavePresetCommand

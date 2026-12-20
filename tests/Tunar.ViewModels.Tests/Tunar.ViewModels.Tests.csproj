@@ -1,11 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <IsPackable>false</IsPackable>
-    <IsTestProject>true</IsTestProject>
-    <RootNamespace>Tunar.ViewModels.Tests</RootNamespace>
-  </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\..\src\Tunar.Core\Tunar.Core.csproj" />
-    <ProjectReference Include="..\..\src\Tunar.ViewModels\Tunar.ViewModels.csproj" />
-  </ItemGroup>
+	<PropertyGroup>
+		<IsPackable>false</IsPackable>
+		<IsTestProject>true</IsTestProject>
+		<RootNamespace>Tunar.ViewModels.Tests</RootNamespace>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Microsoft.NET.Test.Sdk" />
+		<PackageReference Include="xunit" />
+		<PackageReference Include="xunit.runner.visualstudio" PrivateAssets="All" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Tunar.Models\Tunar.Models.csproj" />
+		<ProjectReference Include="..\..\src\Tunar.Core\Tunar.Core.csproj" />
+		<ProjectReference Include="..\..\src\Tunar.ViewModels.Abstractions\Tunar.ViewModels.Abstractions.csproj" />
+		<ProjectReference Include="..\..\src\Tunar.ViewModels\Tunar.ViewModels.csproj" />
+	</ItemGroup>
 </Project>
