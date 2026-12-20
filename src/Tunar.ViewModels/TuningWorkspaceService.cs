@@ -64,6 +64,8 @@ public sealed class TuningWorkspaceService : IDisposable
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
 		WaveformWindows
 	{ get; }
+	public Observable<ImmutableArray<WaveformWindowConfig>> WaveformWindowsChanged
+		=> waveformWindowsStream;
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> WaveformWindowIds { get; }
 	public IReadOnlyBindableReactiveProperty<bool> IsStreamingEnabled { get; }
 	public Observable<ImmutableArray<(StreamConfig Config, string Label)>> StreamsChanged
@@ -106,7 +108,6 @@ public sealed class TuningWorkspaceService : IDisposable
 
 		var config = new WaveformWindowConfig(id, title, []);
 		waveformWindowsStream.OnNext(WaveformWindows.Value.Add(config));
-		waveformWindowRequested.OnNext(config);
 	}
 
 	public void OpenWaveformWindow(string windowId)
@@ -114,6 +115,37 @@ public sealed class TuningWorkspaceService : IDisposable
 		if (WaveformWindows.Value.FirstOrDefault(w => w.Id == windowId) is { } config)
 		{
 			waveformWindowRequested.OnNext(config);
+		}
+	}
+
+	public void RenameWaveformWindow(string windowId, string newTitle)
+	{
+		string trimmed = newTitle.Trim();
+		if (string.IsNullOrEmpty(trimmed))
+		{
+			return;
+		}
+
+		var current = WaveformWindows.Value;
+		var builder = ImmutableArray.CreateBuilder<WaveformWindowConfig>(current.Length);
+		bool changed = false;
+
+		foreach (var window in current)
+		{
+			if (window.Id == windowId && window.Title != trimmed)
+			{
+				builder.Add(window with { Title = trimmed });
+				changed = true;
+			}
+			else
+			{
+				builder.Add(window);
+			}
+		}
+
+		if (changed)
+		{
+			waveformWindowsStream.OnNext(builder.ToImmutable());
 		}
 	}
 

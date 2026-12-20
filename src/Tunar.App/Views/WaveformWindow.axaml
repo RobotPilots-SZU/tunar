@@ -5,7 +5,7 @@
         xmlns:sp="clr-namespace:ScottPlot.Avalonia;assembly=ScottPlot.Avalonia"
         x:Class="Tunar.App.Views.WaveformWindow"
         x:DataType="vm:IWaveformWindowViewModel"
-        Title="{Binding Title}"
+        Title="{Binding Title.Value}"
         Width="980"
         Height="560"
         MinWidth="680"

@@ -15,6 +15,7 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 	const uint TriangleStreamId = 3;
 	const uint DampedStreamId = 4;
 
+	readonly BindableReactiveProperty<string> title;
 	readonly BindableReactiveProperty<ImmutableArray<IWaveformSeriesViewModel>> series;
 	readonly BindableReactiveProperty<bool> isPaused = new(false);
 	readonly BindableReactiveProperty<bool> isRecording = new(false);
@@ -37,7 +38,7 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 		string windowId = "design-waveform-1")
 	{
 		WindowId = windowId;
-		Title = title;
+		this.title = new BindableReactiveProperty<string>(title);
 		seriesItems =
 		[
 			new DesignWaveformSeriesViewModel(
@@ -93,7 +94,9 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 
 	public string WindowId { get; }
 
-	public string Title { get; }
+	public IReadOnlyBindableReactiveProperty<string> Title => title;
+
+	public void SetTitle(string newTitle) => title.Value = newTitle;
 
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<IWaveformSeriesViewModel>> Series
 		=> series;
@@ -182,6 +185,7 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 		}
 
 		seriesItems.Clear();
+		title.Dispose();
 		series.Dispose();
 		isPaused.Dispose();
 		isRecording.Dispose();

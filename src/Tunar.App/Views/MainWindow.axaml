@@ -96,24 +96,24 @@
 		<!-- Global toolbar -->
 		<Border Grid.Row="2" Classes="panel" Margin="0,0,0,8">
 			<WrapPanel Orientation="Horizontal">
-				<Button Classes="compact"
-				        Margin="0,0,6,0"
-				        Content="{DynamicResource String.Toolbar.ToggleStreaming}"
-				        Command="{Binding ToggleStreamingCommand}" />
-				<Border Classes="badge" Margin="0,0,12,0" VerticalAlignment="Center">
+				<ToggleButton Classes="compact"
+				              Margin="0,0,12,0"
+				              IsChecked="{Binding IsStreamingEnabled.Value, Mode=OneWay}"
+				              Command="{Binding ToggleStreamingCommand}"
+				              ToolTip.Tip="{DynamicResource String.Toolbar.StreamingTooltip}">
 					<StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-						<TextBlock Classes="caption"
-						           VerticalAlignment="Center"
+						<Ellipse Width="10"
+						         Height="10"
+						         IsVisible="{Binding IsStreamingEnabled.Value}"
+						         Fill="{DynamicResource Brush.Status.Connected}" />
+						<Ellipse Width="10"
+						         Height="10"
+						         IsVisible="{Binding !IsStreamingEnabled.Value}"
+						         Fill="{DynamicResource Brush.Status.Disconnected}" />
+						<TextBlock VerticalAlignment="Center"
 						           Text="{DynamicResource String.Toolbar.StreamingLabel}" />
-						<CheckBox IsChecked="{Binding IsStreamingEnabled.Value, Mode=OneWay}"
-						          IsHitTestVisible="False"
-						          Focusable="False"
-						          VerticalAlignment="Center"
-						          MinWidth="0"
-						          MinHeight="0"
-						          Padding="0" />
 					</StackPanel>
-				</Border>
+				</ToggleButton>
 
 				<Button Classes="compact"
 				        Margin="0,0,6,0"
@@ -125,43 +125,43 @@
 				        Click="OnLoadPresetClick" />
 
 				<Button Classes="compact accent"
-				        Margin="0,0,6,0"
 				        Content="{DynamicResource String.Toolbar.OpenProperty}"
 				        Command="{Binding OpenPropertyWindowCommand}" />
-				<Button Classes="compact accent"
-				        Content="{DynamicResource String.Toolbar.NewWaveform}"
-				        Command="{Binding CreateWaveformWindowCommand}" />
 			</WrapPanel>
 		</Border>
 
 		<!-- Waveform windows list -->
 		<Border Grid.Row="3" Classes="panel" Margin="0,0,0,8">
 			<Grid RowDefinitions="Auto,*">
-				<TextBlock Grid.Row="0"
-				           Margin="0,0,0,6"
-				           Classes="header"
-				           Text="{DynamicResource String.Main.WaveformWindowsHeader}" />
-				<ScrollViewer Grid.Row="1">
-					<ItemsControl ItemsSource="{Binding WaveformWindows.Value}">
+				<Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+					<TextBlock Grid.Column="0"
+					           Classes="header"
+					           VerticalAlignment="Center"
+					           Text="{DynamicResource String.Main.WaveformWindowsHeader}" />
+					<Button Grid.Column="1"
+					        Classes="compact accent"
+					        Content="{DynamicResource String.Toolbar.NewWaveform}"
+					        Click="OnNewWaveformClick" />
+				</Grid>
+				<ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+					<ItemsControl x:Name="WaveformItems"
+					              ItemsSource="{Binding WaveformWindows.Value}">
 						<ItemsControl.ItemTemplate>
 							<DataTemplate x:DataType="m:WaveformWindowConfig">
 								<Border Classes="badge"
 								        Margin="0,0,0,6"
 								        Padding="8,6"
 								        HorizontalAlignment="Stretch">
-									<Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
-										<TextBlock Grid.Column="0"
-										           Margin="0,0,8,0"
-										           FontWeight="SemiBold"
-										           VerticalAlignment="Center"
-										           Text="{Binding Title}" />
-										<TextBlock Grid.Column="1"
-										           Margin="0,0,8,0"
-										           Classes="caption"
-										           VerticalAlignment="Center"
-										           TextTrimming="CharacterEllipsis"
-										           Text="{Binding Id}" />
-										<StackPanel Grid.Column="2"
+									<Grid ColumnDefinitions="*,Auto,Auto,Auto">
+										<TextBox Grid.Column="0"
+										         Margin="0,0,12,0"
+										         Classes="compact"
+										         FontWeight="SemiBold"
+										         ToolTip.Tip="{DynamicResource String.Main.RenameTooltip}"
+										         Text="{Binding Title, Mode=OneWay}"
+										         LostFocus="OnRenameWaveformLostFocus"
+										         KeyDown="OnRenameWaveformKeyDown" />
+										<StackPanel Grid.Column="1"
 										            Margin="0,0,12,0"
 										            Orientation="Horizontal"
 										            Spacing="4"
@@ -171,12 +171,12 @@
 											<TextBlock Classes="caption"
 											           Text="{Binding StreamIds.Length}" />
 										</StackPanel>
-										<Button Grid.Column="3"
+										<Button Grid.Column="2"
 										        Margin="0,0,6,0"
 										        Classes="compact"
 										        Content="{DynamicResource String.Main.OpenWindow}"
 										        Click="OnOpenWaveformItemClick" />
-										<Button Grid.Column="4"
+										<Button Grid.Column="3"
 										        Classes="compact"
 										        Content="{DynamicResource String.Main.RemoveWindow}"
 										        Click="OnRemoveWaveformItemClick" />

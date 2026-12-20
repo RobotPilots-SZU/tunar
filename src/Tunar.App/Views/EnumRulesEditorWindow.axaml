@@ -84,6 +84,7 @@
 			<Button Grid.Column="1"
 			        Margin="8,0,6,0"
 			        Classes="compact"
+			        IsCancel="True"
 			        Content="{DynamicResource String.Mapping.Cancel}"
 			        Click="OnCancelClick" />
 			<Button Grid.Column="2"

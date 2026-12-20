@@ -6,6 +6,8 @@ using Tunar.Models;
 
 namespace Tunar.ViewModels.Abstractions;
 
+public readonly record struct WaveformWindowRenameRequest(string WindowId, string Title);
+
 public interface IMainViewModel : IDisposable
 {
 	IConnectionViewModel Connection { get; }
@@ -19,6 +21,7 @@ public interface IMainViewModel : IDisposable
 	ReactiveCommand<Unit> CreateWaveformWindowCommand { get; }
 	ReactiveCommand<string> OpenWaveformWindowCommand { get; }
 	ReactiveCommand<string> RemoveWaveformWindowCommand { get; }
+	ReactiveCommand<WaveformWindowRenameRequest> RenameWaveformWindowCommand { get; }
 	Observable<IPropertyWindowViewModel> PropertyWindowRequested { get; }
 	Observable<IWaveformWindowViewModel> WaveformWindowRequested { get; }
 }

@@ -62,7 +62,6 @@ public sealed class DesignMainViewModel : IMainViewModel
 				new WaveformWindowConfig(id, title, [1, 2, 3, 4]));
 			var vm = new DesignWaveformWindowViewModel(title, id);
 			waveformWindowVms[id] = vm;
-			waveformWindowRequested.OnNext(vm);
 		}).AddTo(ref disposables);
 
 		OpenWaveformWindowCommand = new ReactiveCommand<string>();
@@ -92,6 +91,24 @@ public sealed class DesignMainViewModel : IMainViewModel
 				vm.Dispose();
 			}
 		}).AddTo(ref disposables);
+
+		RenameWaveformWindowCommand = new ReactiveCommand<WaveformWindowRenameRequest>();
+		_ = RenameWaveformWindowCommand.Subscribe(req =>
+		{
+			string trimmed = req.Title.Trim();
+			if (string.IsNullOrEmpty(trimmed))
+			{
+				return;
+			}
+
+			waveformWindows.Value =
+			[.. waveformWindows.Value.Select(w =>
+				w.Id == req.WindowId ? w with { Title = trimmed } : w)];
+			if (waveformWindowVms.TryGetValue(req.WindowId, out var vm))
+			{
+				vm.SetTitle(trimmed);
+			}
+		}).AddTo(ref disposables);
 	}
 
 	public IConnectionViewModel Connection => connection;
@@ -117,6 +134,8 @@ public sealed class DesignMainViewModel : IMainViewModel
 
 	public ReactiveCommand<string> RemoveWaveformWindowCommand { get; }
 
+	public ReactiveCommand<WaveformWindowRenameRequest> RenameWaveformWindowCommand { get; }
+
 	public Observable<IPropertyWindowViewModel> PropertyWindowRequested
 		=> propertyWindowRequested;
 
@@ -133,6 +152,7 @@ public sealed class DesignMainViewModel : IMainViewModel
 		CreateWaveformWindowCommand.Dispose();
 		OpenWaveformWindowCommand.Dispose();
 		RemoveWaveformWindowCommand.Dispose();
+		RenameWaveformWindowCommand.Dispose();
 		propertyWindowVm?.Dispose();
 
 		foreach (var vm in waveformWindowVms.Values)

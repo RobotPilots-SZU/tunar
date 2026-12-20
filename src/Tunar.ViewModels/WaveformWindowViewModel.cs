@@ -18,6 +18,7 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 	readonly HashSet<uint> activeStreamIds = [];
 	readonly Dictionary<uint, string> streamLabels = [];
 	readonly List<StreamSample> recordedSamples = [];
+	readonly Subject<string> titleStream = new();
 	readonly Subject<ImmutableArray<IWaveformSeriesViewModel>> seriesStream = new();
 	readonly Subject<int> recordedSampleCountStream = new();
 	readonly Subject<StreamSample> samples = new();
@@ -33,10 +34,15 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 		this.csvExportService = csvExportService;
 		this.workspace = workspace;
 
+		_ = titleStream.AddTo(disposables);
 		_ = seriesStream.AddTo(disposables);
 		_ = recordedSampleCountStream.AddTo(disposables);
 		_ = samples.AddTo(disposables);
 		_ = cleared.AddTo(disposables);
+
+		Title = titleStream
+			.ToReadOnlyBindableReactiveProperty(string.Empty)
+			.AddTo(disposables);
 
 		Series = seriesStream
 			.ToReadOnlyBindableReactiveProperty([])
@@ -68,7 +74,7 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 	}
 
 	public string WindowId { get; private set; } = string.Empty;
-	public string Title { get; private set; } = string.Empty;
+	public IReadOnlyBindableReactiveProperty<string> Title { get; }
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<IWaveformSeriesViewModel>> Series
 	{ get; }
 	public IReadOnlyBindableReactiveProperty<bool> IsPaused { get; }
@@ -92,10 +98,17 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 
 		initialized = true;
 		WindowId = config.Id;
-		Title = config.Title;
+		titleStream.OnNext(config.Title);
 
 		var seed = initialSeries ?? workspace.ResolveSeriesForWindow(config.Id);
 		SyncSeries(seed);
+
+		_ = workspace.WaveformWindowsChanged
+			.Select(list => list.FirstOrDefault(w => w.Id == WindowId)?.Title)
+			.Where(static title => !string.IsNullOrEmpty(title))
+			.Select(static title => title!)
+			.Subscribe(titleStream.OnNext)
+			.AddTo(disposables);
 
 		_ = workspace.StreamsChanged
 			.Subscribe(_ => SyncSeries(workspace.ResolveSeriesForWindow(WindowId)))

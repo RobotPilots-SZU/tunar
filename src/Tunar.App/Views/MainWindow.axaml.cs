@@ -90,11 +90,52 @@ public partial class MainWindow : Window
 		return registration;
 	}
 
+	void OnNewWaveformClick(object? sender, RoutedEventArgs e)
+	{
+		viewModel.CreateWaveformWindowCommand.Execute(Unit.Default);
+		_ = Dispatcher.UIThread.InvokeAsync(
+			() =>
+			{
+				int count = WaveformItems.ItemCount;
+				if (count > 0
+					&& WaveformItems.ContainerFromIndex(count - 1) is { } container)
+				{
+					var textBox = Avalonia.VisualTree.VisualExtensions
+						.FindDescendantOfType<TextBox>(container);
+					if (textBox is not null)
+					{
+						_ = textBox.Focus();
+						textBox.SelectAll();
+					}
+				}
+			},
+			DispatcherPriority.Loaded);
+	}
+
 	void OnOpenWaveformItemClick(object? sender, RoutedEventArgs e)
 	{
 		if (sender is Button { DataContext: WaveformWindowConfig config })
 		{
 			viewModel.OpenWaveformWindowCommand.Execute(config.Id);
+		}
+	}
+
+	void OnRenameWaveformLostFocus(object? sender, RoutedEventArgs e)
+	{
+		if (sender is TextBox { DataContext: WaveformWindowConfig config, Text: string text })
+		{
+			viewModel.RenameWaveformWindowCommand.Execute(
+				new WaveformWindowRenameRequest(config.Id, text));
+		}
+	}
+
+	void OnRenameWaveformKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
+	{
+		if (e.Key == Avalonia.Input.Key.Enter
+			&& sender is TextBox { DataContext: WaveformWindowConfig config, Text: string text })
+		{
+			viewModel.RenameWaveformWindowCommand.Execute(
+				new WaveformWindowRenameRequest(config.Id, text));
 		}
 	}
 

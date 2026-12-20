@@ -81,12 +81,22 @@ public sealed class ViewModelsTests
 
 		vm.CreateWaveformWindowCommand.Execute(Unit.Default);
 		vm.CreateWaveformWindowCommand.Execute(Unit.Default);
+		Assert.Equal(2, vm.WaveformWindows.Value.Length);
+		Assert.Empty(receivedA);
+
+		vm.OpenWaveformWindowCommand.Execute(vm.WaveformWindows.Value[0].Id);
+		vm.OpenWaveformWindowCommand.Execute(vm.WaveformWindows.Value[1].Id);
 
 		Assert.Equal(2, receivedA.Count);
 		Assert.Equal(2, receivedB.Count);
 		Assert.Same(receivedA[0], receivedB[0]);
 		Assert.NotEqual(receivedA[0].WindowId, receivedA[1].WindowId);
-		Assert.Equal(2, vm.WaveformWindows.Value.Length);
+
+		// Renaming updates both config and live window Title
+		vm.RenameWaveformWindowCommand.Execute(
+			new WaveformWindowRenameRequest(receivedA[0].WindowId, "Motor Scope"));
+		Assert.Equal("Motor Scope", vm.WaveformWindows.Value[0].Title);
+		Assert.Equal("Motor Scope", receivedA[0].Title.Value);
 
 		// Open PropertyWindow and verify initial Undo/Redo state
 		IPropertyWindowViewModel? propertyVm = null;

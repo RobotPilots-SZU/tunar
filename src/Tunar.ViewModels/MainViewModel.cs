@@ -88,6 +88,12 @@ public sealed class MainViewModel : IMainViewModel
 			.Subscribe(workspace.RemoveWaveformWindow)
 			.AddTo(disposables);
 
+		RenameWaveformWindowCommand = new ReactiveCommand<WaveformWindowRenameRequest>()
+			.AddTo(disposables);
+		_ = RenameWaveformWindowCommand
+			.Subscribe(req => workspace.RenameWaveformWindow(req.WindowId, req.Title))
+			.AddTo(disposables);
+
 		_ = workspace.WaveformWindowRemoved
 			.Subscribe(DisposeWaveformWindow)
 			.AddTo(disposables);
@@ -118,6 +124,7 @@ public sealed class MainViewModel : IMainViewModel
 	public ReactiveCommand<Unit> CreateWaveformWindowCommand { get; }
 	public ReactiveCommand<string> OpenWaveformWindowCommand { get; }
 	public ReactiveCommand<string> RemoveWaveformWindowCommand { get; }
+	public ReactiveCommand<WaveformWindowRenameRequest> RenameWaveformWindowCommand { get; }
 	public Observable<IPropertyWindowViewModel> PropertyWindowRequested { get; }
 	public Observable<IWaveformWindowViewModel> WaveformWindowRequested { get; }
 

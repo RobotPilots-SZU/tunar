@@ -88,9 +88,11 @@
 								          BorderThickness="0"
 								          x:CompileBindings="True">
 									<DataGrid.Columns>
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.Name}"
-										                        Width="Auto"
-										                        MinWidth="128">
+										<DataGridTemplateColumn Width="Auto" MinWidth="128">
+											<DataGridTemplateColumn.Header>
+												<TextBlock Text="{DynamicResource String.Property.Header.Name}"
+												           ToolTip.Tip="{DynamicResource String.Property.Header.NameTooltip}" />
+											</DataGridTemplateColumn.Header>
 											<DataGridTemplateColumn.CellTemplate>
 												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
 													<StackPanel Margin="6,2"
@@ -110,9 +112,11 @@
 											</DataGridTemplateColumn.CellTemplate>
 										</DataGridTemplateColumn>
 
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.Type}"
-										                        Width="Auto"
-										                        MinWidth="64">
+										<DataGridTemplateColumn Width="Auto" MinWidth="64">
+											<DataGridTemplateColumn.Header>
+												<TextBlock Text="{DynamicResource String.Property.Header.Type}"
+												           ToolTip.Tip="{DynamicResource String.Property.Header.TypeTooltip}" />
+											</DataGridTemplateColumn.Header>
 											<DataGridTemplateColumn.CellTemplate>
 												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
 													<Border Margin="6,2"
@@ -126,29 +130,30 @@
 											</DataGridTemplateColumn.CellTemplate>
 										</DataGridTemplateColumn>
 
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.Current}"
-										                        Width="Auto"
-										                        MinWidth="84">
+										<DataGridTemplateColumn Width="220" MinWidth="170">
+											<DataGridTemplateColumn.Header>
+												<TextBlock Text="{DynamicResource String.Property.Header.Value}"
+												           ToolTip.Tip="{DynamicResource String.Property.Header.ValueTooltip}" />
+											</DataGridTemplateColumn.Header>
 											<DataGridTemplateColumn.CellTemplate>
 												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
-													<TextBlock Margin="6,2"
-													           VerticalAlignment="Center"
-													           Text="{Binding CurrentValueText.Value}" />
-												</DataTemplate>
-											</DataGridTemplateColumn.CellTemplate>
-										</DataGridTemplateColumn>
-
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.Edit}"
-										                        Width="148"
-										                        MinWidth="104">
-											<DataGridTemplateColumn.CellTemplate>
-												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
-													<Grid Margin="4,2">
-														<TextBox Classes="compact"
+													<Grid Margin="4,2" ColumnDefinitions="Auto,*">
+														<Border Grid.Column="0"
+														        Classes="badge"
+														        Margin="0,0,6,0"
+														        MinWidth="44"
+														        VerticalAlignment="Center">
+															<TextBlock Classes="caption"
+															           HorizontalAlignment="Center"
+															           Text="{Binding CurrentValueText.Value}" />
+														</Border>
+														<TextBox Grid.Column="1"
+														         Classes="compact"
 														         IsReadOnly="{Binding IsReadOnly}"
 														         IsVisible="{Binding Type, Converter={x:Static conv:PropertyTypeEqualityConverter.IsNotEnum8}}"
 														         Text="{Binding EditValueText.Value}" />
-														<AutoCompleteBox IsEnabled="{Binding !IsReadOnly}"
+														<AutoCompleteBox Grid.Column="1"
+														                 IsEnabled="{Binding !IsReadOnly}"
 														                 IsVisible="{Binding Type, Converter={x:Static conv:PropertyTypeEqualityConverter.IsEnum8}}"
 														                 ItemsSource="{Binding EnumOptions.Value}"
 														                 Text="{Binding EditValueText.Value, Mode=TwoWay}"
@@ -159,9 +164,11 @@
 											</DataGridTemplateColumn.CellTemplate>
 										</DataGridTemplateColumn>
 
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.Actions}"
-										                        Width="Auto"
-										                        MinWidth="112">
+										<DataGridTemplateColumn Width="Auto" MinWidth="112">
+											<DataGridTemplateColumn.Header>
+												<TextBlock Text="{DynamicResource String.Property.Header.Actions}"
+												           ToolTip.Tip="{DynamicResource String.Property.Header.ActionsTooltip}" />
+											</DataGridTemplateColumn.Header>
 											<DataGridTemplateColumn.CellTemplate>
 												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
 													<StackPanel Margin="4,2"
@@ -180,9 +187,11 @@
 											</DataGridTemplateColumn.CellTemplate>
 										</DataGridTemplateColumn>
 
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.Stream}"
-										                        Width="Auto"
-										                        MinWidth="56">
+										<DataGridTemplateColumn Width="Auto" MinWidth="56">
+											<DataGridTemplateColumn.Header>
+												<TextBlock Text="{DynamicResource String.Property.Header.Stream}"
+												           ToolTip.Tip="{DynamicResource String.Property.Header.StreamTooltip}" />
+											</DataGridTemplateColumn.Header>
 											<DataGridTemplateColumn.CellTemplate>
 												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
 													<CheckBox Margin="4,2"
@@ -196,9 +205,11 @@
 											</DataGridTemplateColumn.CellTemplate>
 										</DataGridTemplateColumn>
 
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.PeriodMs}"
-										                        Width="84"
-										                        MinWidth="68">
+										<DataGridTemplateColumn Width="92" MinWidth="76">
+											<DataGridTemplateColumn.Header>
+												<TextBlock Text="{DynamicResource String.Property.Header.PeriodMs}"
+												           ToolTip.Tip="{DynamicResource String.Property.Header.PeriodMsTooltip}" />
+											</DataGridTemplateColumn.Header>
 											<DataGridTemplateColumn.CellTemplate>
 												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
 													<TextBox Margin="4,2"
@@ -209,38 +220,37 @@
 											</DataGridTemplateColumn.CellTemplate>
 										</DataGridTemplateColumn>
 
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.Window}"
-										                        Width="156"
-										                        MinWidth="112">
+										<DataGridTemplateColumn Width="210" MinWidth="168">
+											<DataGridTemplateColumn.Header>
+												<TextBlock Text="{DynamicResource String.Property.Header.Window}"
+												           ToolTip.Tip="{DynamicResource String.Property.Header.WindowTooltip}" />
+											</DataGridTemplateColumn.Header>
 											<DataGridTemplateColumn.CellTemplate>
 												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
-													<AutoCompleteBox Margin="4,2"
-													                 ToolTip.Tip="{DynamicResource String.Property.WindowTooltip}"
-													                 ItemsSource="{Binding #RootWindow.DataContext.AvailableWaveformWindowIds.Value}"
-													                 Text="{Binding AssignedWaveformWindowId.Value, Mode=TwoWay}"
-													                 FilterMode="Contains"
-													                 MinimumPrefixLength="0" />
+													<Grid Margin="4,2" ColumnDefinitions="*,Auto">
+														<AutoCompleteBox Grid.Column="0"
+														                 Margin="0,0,4,0"
+														                 ToolTip.Tip="{DynamicResource String.Property.WindowTooltip}"
+														                 ItemsSource="{Binding #RootWindow.((vm:IPropertyWindowViewModel)DataContext).AvailableWaveformWindowIds.Value}"
+														                 Text="{Binding AssignedWaveformWindowId.Value, Mode=TwoWay}"
+														                 FilterMode="Contains"
+														                 MinimumPrefixLength="0" />
+														<Button Grid.Column="1"
+														        Classes="compact"
+														        VerticalAlignment="Center"
+														        Content="{DynamicResource String.Property.ApplyStream}"
+														        ToolTip.Tip="{DynamicResource String.Property.ApplyStreamTooltip}"
+														        Command="{Binding ApplyStreamCommand}" />
+													</Grid>
 												</DataTemplate>
 											</DataGridTemplateColumn.CellTemplate>
 										</DataGridTemplateColumn>
 
-										<DataGridTemplateColumn Header=""
-										                        Width="Auto"
-										                        MinWidth="68">
-											<DataGridTemplateColumn.CellTemplate>
-												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
-													<Button Margin="4,2"
-													        Classes="compact"
-													        VerticalAlignment="Center"
-													        Content="{DynamicResource String.Property.ApplyStream}"
-													        Command="{Binding ApplyStreamCommand}" />
-												</DataTemplate>
-											</DataGridTemplateColumn.CellTemplate>
-										</DataGridTemplateColumn>
-
-										<DataGridTemplateColumn Header=""
-										                        Width="*"
-										                        MinWidth="80">
+										<DataGridTemplateColumn Width="*" MinWidth="80">
+											<DataGridTemplateColumn.Header>
+												<TextBlock Text="{DynamicResource String.Property.Header.Error}"
+												           ToolTip.Tip="{DynamicResource String.Property.Header.ErrorTooltip}" />
+											</DataGridTemplateColumn.Header>
 											<DataGridTemplateColumn.CellTemplate>
 												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
 													<TextBlock Margin="6,2"
