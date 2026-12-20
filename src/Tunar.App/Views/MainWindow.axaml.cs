@@ -13,7 +13,7 @@ namespace Tunar.App.Views;
 
 public partial class MainWindow : Window
 {
-	readonly IMainViewModel? viewModel;
+	readonly IMainViewModel viewModel = null!;
 	readonly Dictionary<string, Window> openWaveformWindows = [];
 	readonly CompositeDisposable disposables = [];
 	Window? openPropertyWindow;
@@ -23,11 +23,10 @@ public partial class MainWindow : Window
 		InitializeComponent();
 	}
 
-	public MainWindow(IMainViewModel viewModel)
+	public MainWindow(IMainViewModel viewModel) : this()
 	{
 		this.viewModel = viewModel;
 		DataContext = viewModel;
-		InitializeComponent();
 
 		if (App.UseDesignMode)
 		{
@@ -93,7 +92,7 @@ public partial class MainWindow : Window
 
 	void OnOpenWaveformItemClick(object? sender, RoutedEventArgs e)
 	{
-		if (viewModel is not null && sender is Button { DataContext: WaveformWindowConfig config })
+		if (sender is Button { DataContext: WaveformWindowConfig config })
 		{
 			viewModel.OpenWaveformWindowCommand.Execute(config.Id);
 		}
@@ -101,7 +100,7 @@ public partial class MainWindow : Window
 
 	void OnRemoveWaveformItemClick(object? sender, RoutedEventArgs e)
 	{
-		if (viewModel is null || sender is not Button { DataContext: WaveformWindowConfig config })
+		if (sender is not Button { DataContext: WaveformWindowConfig config })
 		{
 			return;
 		}
@@ -116,11 +115,6 @@ public partial class MainWindow : Window
 
 	async void OnSavePresetClick(object? sender, RoutedEventArgs e)
 	{
-		if (viewModel is null)
-		{
-			return;
-		}
-
 		var file = await StorageProvider.SaveFilePickerAsync(
 			new FilePickerSaveOptions
 			{
@@ -145,11 +139,6 @@ public partial class MainWindow : Window
 
 	async void OnLoadPresetClick(object? sender, RoutedEventArgs e)
 	{
-		if (viewModel is null)
-		{
-			return;
-		}
-
 		var files = await StorageProvider.OpenFilePickerAsync(
 			new FilePickerOpenOptions
 			{

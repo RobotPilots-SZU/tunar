@@ -21,7 +21,7 @@ public partial class WaveformWindow : Window
 	const int PaletteSize = 8;
 	const int RefreshIntervalMs = 33;
 
-	readonly IWaveformWindowViewModel? viewModel;
+	readonly IWaveformWindowViewModel viewModel = null!;
 	readonly Dictionary<uint, DataLogger> loggers = [];
 	readonly CompositeDisposable disposables = [];
 
@@ -30,11 +30,10 @@ public partial class WaveformWindow : Window
 		InitializeComponent();
 	}
 
-	public WaveformWindow(IWaveformWindowViewModel viewModel)
+	public WaveformWindow(IWaveformWindowViewModel viewModel) : this()
 	{
 		this.viewModel = viewModel;
 		DataContext = viewModel;
-		InitializeComponent();
 
 		_ = viewModel.Samples
 			.Chunk(TimeSpan.FromMilliseconds(RefreshIntervalMs))
@@ -95,14 +94,11 @@ public partial class WaveformWindow : Window
 
 	string ResolveSeriesLabel(uint streamId)
 	{
-		if (viewModel is not null)
+		foreach (var item in viewModel.Series.Value)
 		{
-			foreach (var item in viewModel.Series.Value)
+			if (item.StreamId == streamId)
 			{
-				if (item.StreamId == streamId)
-				{
-					return item.Label;
-				}
+				return item.Label;
 			}
 		}
 
@@ -111,11 +107,6 @@ public partial class WaveformWindow : Window
 
 	async void OnExportCsvClick(object? sender, RoutedEventArgs e)
 	{
-		if (viewModel is null)
-		{
-			return;
-		}
-
 		var file = await StorageProvider.SaveFilePickerAsync(
 			new FilePickerSaveOptions
 			{

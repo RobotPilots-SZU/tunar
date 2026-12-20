@@ -27,8 +27,13 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 	uint seq;
 	uint elapsedMs;
 
+	public DesignWaveformWindowViewModel()
+		: this("Waveform", "design-waveform-1")
+	{
+	}
+
 	public DesignWaveformWindowViewModel(
-		string title = "Waveform",
+		string title,
 		string windowId = "design-waveform-1")
 	{
 		WindowId = windowId;

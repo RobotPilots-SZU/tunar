@@ -9,18 +9,17 @@ namespace Tunar.App.Views;
 
 public partial class PropertyWindow : Window
 {
-	readonly IPropertyWindowViewModel? viewModel;
+	readonly IPropertyWindowViewModel viewModel = null!;
 
 	public PropertyWindow()
 	{
 		InitializeComponent();
 	}
 
-	public PropertyWindow(IPropertyWindowViewModel viewModel)
+	public PropertyWindow(IPropertyWindowViewModel viewModel) : this()
 	{
 		this.viewModel = viewModel;
 		DataContext = viewModel;
-		InitializeComponent();
 
 		if (App.UseDesignMode)
 		{
@@ -30,7 +29,7 @@ public partial class PropertyWindow : Window
 
 	async void OnImportTemplateClick(object? sender, RoutedEventArgs e)
 	{
-		if (viewModel is null || sender is not Button { DataContext: InstanceViewModel instance })
+		if (sender is not Button { DataContext: InstanceViewModel instance })
 		{
 			return;
 		}
@@ -59,7 +58,7 @@ public partial class PropertyWindow : Window
 
 	async void OnExportTemplateClick(object? sender, RoutedEventArgs e)
 	{
-		if (viewModel is null || sender is not Button { DataContext: InstanceViewModel instance })
+		if (sender is not Button { DataContext: InstanceViewModel instance })
 		{
 			return;
 		}

@@ -17,6 +17,12 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 	readonly List<DesignPropertyItemViewModel> properties;
 	DisposableBag disposables;
 
+	public DesignPropertyWindowViewModel()
+		: this(new BindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>(
+			[new WaveformWindowConfig("design-waveform-1", "Waveform 1", [1, 2, 3, 4])]))
+	{
+	}
+
 	public DesignPropertyWindowViewModel(
 		BindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
 			availableWaveformWindows)
