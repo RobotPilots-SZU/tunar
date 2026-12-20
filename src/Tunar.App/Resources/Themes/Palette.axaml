@@ -1,0 +1,40 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+	<ResourceDictionary.ThemeDictionaries>
+		<ResourceDictionary x:Key="Light">
+			<SolidColorBrush x:Key="Brush.Surface.Base" Color="#F4F6F9" />
+			<SolidColorBrush x:Key="Brush.Surface.Panel" Color="#FFFFFF" />
+			<SolidColorBrush x:Key="Brush.Surface.Elevated" Color="#EEF1F6" />
+			<SolidColorBrush x:Key="Brush.Border.Subtle" Color="#D5DCE6" />
+			<SolidColorBrush x:Key="Brush.Text.Primary" Color="#18202C" />
+			<SolidColorBrush x:Key="Brush.Text.Secondary" Color="#5A6678" />
+			<SolidColorBrush x:Key="Brush.Accent.Primary" Color="#1F6FEB" />
+			<SolidColorBrush x:Key="Brush.Status.Connected" Color="#1A7F37" />
+			<SolidColorBrush x:Key="Brush.Status.Connecting" Color="#BF8700" />
+			<SolidColorBrush x:Key="Brush.Status.Disconnected" Color="#6E7781" />
+			<SolidColorBrush x:Key="Brush.Status.Error" Color="#CF222E" />
+		</ResourceDictionary>
+		<ResourceDictionary x:Key="Dark">
+			<SolidColorBrush x:Key="Brush.Surface.Base" Color="#12151B" />
+			<SolidColorBrush x:Key="Brush.Surface.Panel" Color="#1B2029" />
+			<SolidColorBrush x:Key="Brush.Surface.Elevated" Color="#242B37" />
+			<SolidColorBrush x:Key="Brush.Border.Subtle" Color="#323B4B" />
+			<SolidColorBrush x:Key="Brush.Text.Primary" Color="#E6EDF3" />
+			<SolidColorBrush x:Key="Brush.Text.Secondary" Color="#9BA6B6" />
+			<SolidColorBrush x:Key="Brush.Accent.Primary" Color="#4F9CFF" />
+			<SolidColorBrush x:Key="Brush.Status.Connected" Color="#3FB950" />
+			<SolidColorBrush x:Key="Brush.Status.Connecting" Color="#D29922" />
+			<SolidColorBrush x:Key="Brush.Status.Disconnected" Color="#8B949E" />
+			<SolidColorBrush x:Key="Brush.Status.Error" Color="#F85149" />
+		</ResourceDictionary>
+	</ResourceDictionary.ThemeDictionaries>
+
+	<Color x:Key="Color.Stream.Palette.0">#2F81F7</Color>
+	<Color x:Key="Color.Stream.Palette.1">#F78166</Color>
+	<Color x:Key="Color.Stream.Palette.2">#3FB950</Color>
+	<Color x:Key="Color.Stream.Palette.3">#D29922</Color>
+	<Color x:Key="Color.Stream.Palette.4">#A371F7</Color>
+	<Color x:Key="Color.Stream.Palette.5">#39C5CF</Color>
+	<Color x:Key="Color.Stream.Palette.6">#DB61A2</Color>
+	<Color x:Key="Color.Stream.Palette.7">#FFA657</Color>
+</ResourceDictionary>

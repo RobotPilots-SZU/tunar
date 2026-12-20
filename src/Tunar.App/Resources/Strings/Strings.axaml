@@ -1,0 +1,63 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+	<x:String x:Key="String.App.Title">Tunar</x:String>
+	<x:String x:Key="String.App.TitleDesign">Tunar (Design)</x:String>
+
+	<x:String x:Key="String.Connection.HostLabel">Host</x:String>
+	<x:String x:Key="String.Connection.HostPlaceholder">127.0.0.1</x:String>
+	<x:String x:Key="String.Connection.PortLabel">Port</x:String>
+	<x:String x:Key="String.Connection.PortPlaceholder">19002</x:String>
+	<x:String x:Key="String.Connection.Connect">Connect</x:String>
+	<x:String x:Key="String.Connection.Disconnect">Disconnect</x:String>
+	<x:String x:Key="String.Connection.StateLabel">State</x:String>
+
+	<x:String x:Key="String.Toolbar.Discover">Discover</x:String>
+	<x:String x:Key="String.Toolbar.ToggleStreaming">Toggle Streaming</x:String>
+	<x:String x:Key="String.Toolbar.Undo">Undo</x:String>
+	<x:String x:Key="String.Toolbar.Redo">Redo</x:String>
+	<x:String x:Key="String.Toolbar.SavePreset">Save Preset</x:String>
+	<x:String x:Key="String.Toolbar.LoadPreset">Load Preset</x:String>
+	<x:String x:Key="String.Toolbar.OpenWaveform">Waveform Window</x:String>
+	<x:String x:Key="String.Toolbar.StreamingLabel">Streaming</x:String>
+
+	<x:String x:Key="String.Property.Header.Name">Property</x:String>
+	<x:String x:Key="String.Property.Header.Type">Type</x:String>
+	<x:String x:Key="String.Property.Header.Current">Current</x:String>
+	<x:String x:Key="String.Property.Header.Edit">Value</x:String>
+	<x:String x:Key="String.Property.Header.Actions">Actions</x:String>
+	<x:String x:Key="String.Property.Header.Stream">Stream</x:String>
+	<x:String x:Key="String.Property.Header.PeriodMs">Period (ms)</x:String>
+	<x:String x:Key="String.Property.Read">Read</x:String>
+	<x:String x:Key="String.Property.Write">Write</x:String>
+	<x:String x:Key="String.Property.ApplyStream">Apply</x:String>
+	<x:String x:Key="String.Property.ReadOnlyBadge">RO</x:String>
+	<x:String x:Key="String.Property.PeriodTooltip">Sampling period in milliseconds</x:String>
+
+	<x:String x:Key="String.Status.Ready">Ready</x:String>
+	<x:String x:Key="String.Status.Connected">Connected</x:String>
+	<x:String x:Key="String.Status.Connecting">Connecting</x:String>
+	<x:String x:Key="String.Status.Disconnected">Disconnected</x:String>
+	<x:String x:Key="String.Status.Error">Error</x:String>
+
+	<x:String x:Key="String.Waveform.SeriesHeader">Series</x:String>
+	<x:String x:Key="String.Waveform.PeriodPrefix">ms</x:String>
+	<x:String x:Key="String.Waveform.ReceivedLabel">Rx</x:String>
+	<x:String x:Key="String.Waveform.DroppedLabel">Drop</x:String>
+	<x:String x:Key="String.Waveform.RateLabel">Hz</x:String>
+	<x:String x:Key="String.Waveform.Remove">Remove</x:String>
+	<x:String x:Key="String.Waveform.TogglePause">Pause / Resume</x:String>
+	<x:String x:Key="String.Waveform.PausedLabel">Paused</x:String>
+	<x:String x:Key="String.Waveform.Clear">Clear</x:String>
+	<x:String x:Key="String.Waveform.ToggleRecord">Record / Stop</x:String>
+	<x:String x:Key="String.Waveform.RecordingLabel">Recording</x:String>
+	<x:String x:Key="String.Waveform.SamplesLabel">Samples</x:String>
+	<x:String x:Key="String.Waveform.ExportCsv">Export CSV</x:String>
+
+	<x:String x:Key="String.Dialog.SavePresetTitle">Save Preset</x:String>
+	<x:String x:Key="String.Dialog.LoadPresetTitle">Load Preset</x:String>
+	<x:String x:Key="String.Dialog.ExportCsvTitle">Export Waveform CSV</x:String>
+	<x:String x:Key="String.Dialog.JsonFileType">JSON Preset</x:String>
+	<x:String x:Key="String.Dialog.CsvFileType">CSV File</x:String>
+	<x:String x:Key="String.Dialog.DefaultPresetName">preset.json</x:String>
+	<x:String x:Key="String.Dialog.DefaultCsvName">waveform.csv</x:String>
+</ResourceDictionary>

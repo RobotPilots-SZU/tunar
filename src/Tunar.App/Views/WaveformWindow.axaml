@@ -1,0 +1,122 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Tunar.ViewModels.Abstractions"
+        xmlns:sp="clr-namespace:ScottPlot.Avalonia;assembly=ScottPlot.Avalonia"
+        x:Class="Tunar.App.Views.WaveformWindow"
+        x:DataType="vm:IWaveformWindowViewModel"
+        Title="{Binding Title}"
+        Width="980"
+        Height="560"
+        MinWidth="680"
+        MinHeight="400">
+	<Grid RowDefinitions="Auto,*" Margin="10">
+		<!-- Toolbar -->
+		<Border Grid.Row="0" Classes="panel" Margin="0,0,0,8">
+			<WrapPanel Orientation="Horizontal">
+				<Button Classes="compact"
+				        Margin="0,0,6,0"
+				        Content="{DynamicResource String.Waveform.TogglePause}"
+				        Command="{Binding TogglePauseCommand}" />
+				<Border Classes="badge" Margin="0,0,12,0" IsVisible="{Binding IsPaused.Value}">
+					<TextBlock Classes="caption"
+					           Text="{DynamicResource String.Waveform.PausedLabel}" />
+				</Border>
+
+				<Button Classes="compact"
+				        Margin="0,0,12,0"
+				        Content="{DynamicResource String.Waveform.Clear}"
+				        Command="{Binding ClearCommand}" />
+
+				<Button Classes="compact"
+				        Margin="0,0,6,0"
+				        Content="{DynamicResource String.Waveform.ToggleRecord}"
+				        Command="{Binding ToggleRecordCommand}" />
+				<Border Classes="badge" Margin="0,0,6,0" IsVisible="{Binding IsRecording.Value}">
+					<TextBlock Classes="caption"
+					           Text="{DynamicResource String.Waveform.RecordingLabel}" />
+				</Border>
+				<Border Classes="badge" Margin="0,0,12,0">
+					<StackPanel Orientation="Horizontal" Spacing="4">
+						<TextBlock Classes="caption"
+						           Text="{DynamicResource String.Waveform.SamplesLabel}" />
+						<TextBlock Classes="caption"
+						           Text="{Binding RecordedSampleCount.Value}" />
+					</StackPanel>
+				</Border>
+
+				<Button Classes="compact accent"
+				        Content="{DynamicResource String.Waveform.ExportCsv}"
+				        Click="OnExportCsvClick" />
+			</WrapPanel>
+		</Border>
+
+		<!-- Main content -->
+		<Grid Grid.Row="1" ColumnDefinitions="240,*">
+			<!-- Series list sidebar -->
+			<Border Grid.Column="0" Classes="panel" Margin="0,0,8,0">
+				<Grid RowDefinitions="Auto,*">
+					<TextBlock Grid.Row="0"
+					           Margin="0,0,0,6"
+					           Classes="header"
+					           Text="{DynamicResource String.Waveform.SeriesHeader}" />
+					<ScrollViewer Grid.Row="1">
+						<ItemsControl ItemsSource="{Binding Series.Value}">
+							<ItemsControl.ItemTemplate>
+								<DataTemplate x:DataType="vm:IWaveformSeriesViewModel">
+									<Border Classes="badge"
+									        Margin="0,0,0,6"
+									        Padding="8,6"
+									        HorizontalAlignment="Stretch">
+										<StackPanel Spacing="4">
+											<Grid ColumnDefinitions="*,Auto">
+												<TextBlock Grid.Column="0"
+												           Margin="0,0,6,0"
+												           FontWeight="SemiBold"
+												           TextTrimming="CharacterEllipsis"
+												           Text="{Binding Label}" />
+												<Button Grid.Column="1"
+												        Classes="compact"
+												        Content="{DynamicResource String.Waveform.Remove}"
+												        Command="{Binding RemoveCommand}" />
+											</Grid>
+											<StackPanel Orientation="Horizontal" Spacing="4">
+												<TextBlock Classes="caption"
+												           Text="{Binding PeriodMs}" />
+												<TextBlock Classes="caption"
+												           Text="{DynamicResource String.Waveform.PeriodPrefix}" />
+											</StackPanel>
+											<WrapPanel Orientation="Horizontal">
+												<TextBlock Classes="caption"
+												           Margin="0,0,4,0"
+												           Text="{DynamicResource String.Waveform.ReceivedLabel}" />
+												<TextBlock Classes="caption"
+												           Margin="0,0,8,0"
+												           Text="{Binding Stats.Value.ReceivedCount}" />
+												<TextBlock Classes="caption"
+												           Margin="0,0,4,0"
+												           Text="{DynamicResource String.Waveform.DroppedLabel}" />
+												<TextBlock Classes="caption"
+												           Margin="0,0,8,0"
+												           Text="{Binding Stats.Value.DroppedCount}" />
+												<TextBlock Classes="caption"
+												           Margin="0,0,4,0"
+												           Text="{Binding Stats.Value.EstimatedHz, StringFormat='{}{0:F1}'}" />
+												<TextBlock Classes="caption"
+												           Text="{DynamicResource String.Waveform.RateLabel}" />
+											</WrapPanel>
+										</StackPanel>
+									</Border>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+					</ScrollViewer>
+				</Grid>
+			</Border>
+
+			<!-- ScottPlot 5 waveform view -->
+			<Border Grid.Column="1" Classes="panel" Padding="4">
+				<sp:AvaPlot x:Name="PlotView" />
+			</Border>
+		</Grid>
+	</Grid>
+</Window>

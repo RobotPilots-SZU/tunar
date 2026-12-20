@@ -1,0 +1,247 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Tunar.ViewModels.Abstractions"
+        xmlns:conv="using:Tunar.App.Converters"
+        x:Class="Tunar.App.Views.MainWindow"
+        x:DataType="vm:IMainViewModel"
+        Title="{DynamicResource String.App.Title}"
+        Width="1040"
+        Height="680"
+        MinWidth="820"
+        MinHeight="500">
+	<Grid RowDefinitions="Auto,Auto,*,Auto" Margin="10">
+		<!-- Connection bar -->
+		<Border Grid.Row="0" Classes="panel" Margin="0,0,0,8">
+			<Grid ColumnDefinitions="Auto,160,Auto,80,Auto,Auto,Auto,*">
+				<TextBlock Grid.Column="0"
+				           Margin="0,0,8,0"
+				           VerticalAlignment="Center"
+				           Text="{DynamicResource String.Connection.HostLabel}" />
+				<TextBox Grid.Column="1"
+				         Margin="0,0,8,0"
+				         Classes="compact"
+				         Watermark="{DynamicResource String.Connection.HostPlaceholder}"
+				         Text="{Binding Connection.Host.Value}" />
+
+				<TextBlock Grid.Column="2"
+				           Margin="0,0,8,0"
+				           VerticalAlignment="Center"
+				           Text="{DynamicResource String.Connection.PortLabel}" />
+				<TextBox Grid.Column="3"
+				         Margin="0,0,8,0"
+				         Classes="compact"
+				         Watermark="{DynamicResource String.Connection.PortPlaceholder}"
+				         Text="{Binding Connection.Port.Value}" />
+
+				<Button Grid.Column="4"
+				        Margin="0,0,8,0"
+				        Classes="compact accent"
+				        Content="{DynamicResource String.Connection.Connect}"
+				        Command="{Binding Connection.ConnectCommand}" />
+				<Button Grid.Column="5"
+				        Margin="0,0,12,0"
+				        Classes="compact"
+				        Content="{DynamicResource String.Connection.Disconnect}"
+				        Command="{Binding Connection.DisconnectCommand}" />
+
+				<StackPanel Grid.Column="6"
+				            Margin="0,0,8,0"
+				            Orientation="Horizontal"
+				            Spacing="6"
+				            VerticalAlignment="Center">
+					<Ellipse Width="10"
+					         Height="10"
+					         Fill="{Binding Connection.State.Value, Converter={x:Static conv:ConnectionStateBrushConverter.Instance}}" />
+					<TextBlock Text="{Binding Connection.State.Value}" />
+				</StackPanel>
+
+				<TextBlock Grid.Column="7"
+				           Classes="error"
+				           VerticalAlignment="Center"
+				           HorizontalAlignment="Right"
+				           TextTrimming="CharacterEllipsis"
+				           Text="{Binding Connection.ErrorMessage.Value}" />
+			</Grid>
+		</Border>
+
+		<!-- Toolbar -->
+		<Border Grid.Row="1" Classes="panel" Margin="0,0,0,8">
+			<WrapPanel Orientation="Horizontal">
+				<Button Classes="compact"
+				        Margin="0,0,6,0"
+				        Content="{DynamicResource String.Toolbar.Discover}"
+				        Command="{Binding DiscoverCommand}" />
+				<Button Classes="compact"
+				        Margin="0,0,6,0"
+				        Content="{DynamicResource String.Toolbar.ToggleStreaming}"
+				        Command="{Binding ToggleStreamingCommand}" />
+				<Border Classes="badge" Margin="0,0,12,0">
+					<StackPanel Orientation="Horizontal" Spacing="4">
+						<TextBlock Classes="caption"
+						           Text="{DynamicResource String.Toolbar.StreamingLabel}" />
+						<CheckBox IsChecked="{Binding IsStreamingEnabled.Value, Mode=OneWay}"
+						          IsHitTestVisible="False"
+						          Focusable="False"
+						          MinWidth="0"
+						          Padding="0" />
+					</StackPanel>
+				</Border>
+
+				<Button Classes="compact"
+				        Margin="0,0,6,0"
+				        Content="{DynamicResource String.Toolbar.Undo}"
+				        Command="{Binding UndoCommand}" />
+				<Button Classes="compact"
+				        Margin="0,0,12,0"
+				        Content="{DynamicResource String.Toolbar.Redo}"
+				        Command="{Binding RedoCommand}" />
+
+				<Button Classes="compact"
+				        Margin="0,0,6,0"
+				        Content="{DynamicResource String.Toolbar.SavePreset}"
+				        Click="OnSavePresetClick" />
+				<Button Classes="compact"
+				        Margin="0,0,12,0"
+				        Content="{DynamicResource String.Toolbar.LoadPreset}"
+				        Click="OnLoadPresetClick" />
+
+				<Button Classes="compact accent"
+				        Content="{DynamicResource String.Toolbar.OpenWaveform}"
+				        Command="{Binding OpenWaveformWindowCommand}" />
+			</WrapPanel>
+		</Border>
+
+		<!-- Instance and property editor -->
+		<ScrollViewer Grid.Row="2" Margin="0,0,0,8" HorizontalScrollBarVisibility="Auto">
+			<ItemsControl ItemsSource="{Binding Instances.Value}">
+				<ItemsControl.ItemTemplate>
+					<DataTemplate x:DataType="vm:InstanceViewModel">
+						<Border Classes="panel" Margin="0,0,0,8">
+							<StackPanel Spacing="6">
+								<TextBlock Classes="header" Text="{Binding Name}" />
+
+								<!-- Column headers -->
+								<Grid ColumnDefinitions="150,70,100,130,Auto,Auto,76,Auto,*"
+								      Margin="4,2">
+									<TextBlock Grid.Column="0"
+									           Margin="0,0,8,0"
+									           Classes="caption"
+									           Text="{DynamicResource String.Property.Header.Name}" />
+									<TextBlock Grid.Column="1"
+									           Margin="0,0,8,0"
+									           Classes="caption"
+									           Text="{DynamicResource String.Property.Header.Type}" />
+									<TextBlock Grid.Column="2"
+									           Margin="0,0,8,0"
+									           Classes="caption"
+									           Text="{DynamicResource String.Property.Header.Current}" />
+									<TextBlock Grid.Column="3"
+									           Margin="0,0,8,0"
+									           Classes="caption"
+									           Text="{DynamicResource String.Property.Header.Edit}" />
+									<TextBlock Grid.Column="4"
+									           Margin="0,0,8,0"
+									           Classes="caption"
+									           Text="{DynamicResource String.Property.Header.Actions}" />
+									<TextBlock Grid.Column="5"
+									           Margin="0,0,8,0"
+									           Classes="caption"
+									           Text="{DynamicResource String.Property.Header.Stream}" />
+									<TextBlock Grid.Column="6"
+									           Margin="0,0,8,0"
+									           Classes="caption"
+									           Text="{DynamicResource String.Property.Header.PeriodMs}" />
+								</Grid>
+
+								<ItemsControl ItemsSource="{Binding Properties}">
+									<ItemsControl.ItemTemplate>
+										<DataTemplate x:DataType="vm:IPropertyItemViewModel">
+											<Grid ColumnDefinitions="150,70,100,130,Auto,Auto,76,Auto,*"
+											      Margin="4,3">
+												<StackPanel Grid.Column="0"
+												            Margin="0,0,8,0"
+												            Orientation="Horizontal"
+												            Spacing="6"
+												            VerticalAlignment="Center">
+													<TextBlock Text="{Binding Name}"
+													           VerticalAlignment="Center" />
+													<Border Classes="badge"
+													        IsVisible="{Binding IsReadOnly}">
+														<TextBlock Classes="caption"
+														           Text="{DynamicResource String.Property.ReadOnlyBadge}" />
+													</Border>
+												</StackPanel>
+
+												<Border Grid.Column="1"
+												        Margin="0,0,8,0"
+												        Classes="badge"
+												        HorizontalAlignment="Left">
+													<TextBlock Classes="caption"
+													           Text="{Binding Type}" />
+												</Border>
+
+												<TextBlock Grid.Column="2"
+												           Margin="0,0,8,0"
+												           VerticalAlignment="Center"
+												           Text="{Binding CurrentValueText.Value}" />
+
+												<TextBox Grid.Column="3"
+												         Margin="0,0,8,0"
+												         Classes="compact"
+												         IsReadOnly="{Binding IsReadOnly}"
+												         Text="{Binding EditValueText.Value}" />
+
+												<StackPanel Grid.Column="4"
+												            Margin="0,0,8,0"
+												            Orientation="Horizontal"
+												            Spacing="4">
+													<Button Classes="compact"
+													        Content="{DynamicResource String.Property.Read}"
+													        Command="{Binding ReadCommand}" />
+													<Button Classes="compact"
+													        Content="{DynamicResource String.Property.Write}"
+													        IsEnabled="{Binding !IsReadOnly}"
+													        Command="{Binding WriteCommand}" />
+												</StackPanel>
+
+												<CheckBox Grid.Column="5"
+												          Margin="0,0,8,0"
+												          HorizontalAlignment="Center"
+												          VerticalAlignment="Center"
+												          IsChecked="{Binding IsSubscribed.Value}" />
+
+												<TextBox Grid.Column="6"
+												         Margin="0,0,8,0"
+												         Classes="compact"
+												         ToolTip.Tip="{DynamicResource String.Property.PeriodTooltip}"
+												         Text="{Binding PeriodMs.Value}" />
+
+												<Button Grid.Column="7"
+												        Margin="0,0,8,0"
+												        Classes="compact"
+												        Content="{DynamicResource String.Property.ApplyStream}"
+												        Command="{Binding ApplyStreamCommand}" />
+
+												<TextBlock Grid.Column="8"
+												           Classes="error"
+												           VerticalAlignment="Center"
+												           TextTrimming="CharacterEllipsis"
+												           Text="{Binding ErrorMessage.Value}" />
+											</Grid>
+										</DataTemplate>
+									</ItemsControl.ItemTemplate>
+								</ItemsControl>
+							</StackPanel>
+						</Border>
+					</DataTemplate>
+				</ItemsControl.ItemTemplate>
+			</ItemsControl>
+		</ScrollViewer>
+
+		<!-- Status bar -->
+		<Border Grid.Row="3" Classes="panel" Padding="8,4">
+			<TextBlock Classes="caption"
+			           Text="{Binding StatusMessage.Value}" />
+		</Border>
+	</Grid>
+</Window>

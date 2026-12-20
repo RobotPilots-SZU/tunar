@@ -5,6 +5,15 @@
     <PublishAot>true</PublishAot>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="R3Extensions.Avalonia" />
+    <PackageReference Include="ScottPlot.Avalonia" />
+    <PackageReference Include="Jab" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Tunar.Core\Tunar.Core.csproj" />
     <ProjectReference Include="..\Tunar.ViewModels.Abstractions\Tunar.ViewModels.Abstractions.csproj" />
     <ProjectReference Include="..\Tunar.ViewModels\Tunar.ViewModels.csproj" />

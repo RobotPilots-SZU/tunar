@@ -1,0 +1,110 @@
+using R3;
+
+using Tunar.Models;
+using Tunar.ViewModels.Abstractions;
+
+namespace Tunar.ViewModels.Design;
+
+public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDisposable
+{
+	readonly BindableReactiveProperty<string> currentValueText;
+	readonly BindableReactiveProperty<string?> errorMessage = new(null);
+	readonly Action<DesignPropertyItemViewModel>? onWrite;
+	readonly Action<DesignPropertyItemViewModel>? onStreamApply;
+	DisposableBag disposables;
+
+	public DesignPropertyItemViewModel(
+		PropertyRef target,
+		string instanceName,
+		string name,
+		PropertyType type,
+		bool isReadOnly,
+		string initialValue,
+		bool initialSubscribed = false,
+		uint initialPeriodMs = 20,
+		Action<DesignPropertyItemViewModel>? onWrite = null,
+		Action<DesignPropertyItemViewModel>? onStreamApply = null)
+	{
+		Target = target;
+		InstanceName = instanceName;
+		Name = name;
+		Type = type;
+		IsReadOnly = isReadOnly;
+		this.onWrite = onWrite;
+		this.onStreamApply = onStreamApply;
+
+		currentValueText = new BindableReactiveProperty<string>(initialValue);
+		EditValueText = new BindableReactiveProperty<string>(initialValue);
+		IsSubscribed = new BindableReactiveProperty<bool>(initialSubscribed);
+		PeriodMs = new BindableReactiveProperty<uint>(initialPeriodMs);
+
+		ReadCommand = new ReactiveCommand<Unit>();
+		_ = ReadCommand.Subscribe(_ =>
+		{
+			errorMessage.Value = null;
+			EditValueText.Value = currentValueText.Value;
+		}).AddTo(ref disposables);
+
+		WriteCommand = new ReactiveCommand<Unit>();
+		_ = WriteCommand.Subscribe(_ =>
+		{
+			if (IsReadOnly)
+			{
+				errorMessage.Value = "Read-only property";
+				return;
+			}
+
+			errorMessage.Value = null;
+			currentValueText.Value = EditValueText.Value;
+			this.onWrite?.Invoke(this);
+		}).AddTo(ref disposables);
+
+		ApplyStreamCommand = new ReactiveCommand<Unit>();
+		_ = ApplyStreamCommand.Subscribe(_ =>
+		{
+			errorMessage.Value = null;
+			this.onStreamApply?.Invoke(this);
+		}).AddTo(ref disposables);
+	}
+
+	public PropertyRef Target { get; }
+
+	public string InstanceName { get; }
+
+	public string Name { get; }
+
+	public PropertyType Type { get; }
+
+	public bool IsReadOnly { get; }
+
+	public IReadOnlyBindableReactiveProperty<string> CurrentValueText => currentValueText;
+
+	public BindableReactiveProperty<string> EditValueText { get; }
+
+	public BindableReactiveProperty<bool> IsSubscribed { get; }
+
+	public BindableReactiveProperty<uint> PeriodMs { get; }
+
+	public IReadOnlyBindableReactiveProperty<string?> ErrorMessage => errorMessage;
+
+	public ReactiveCommand<Unit> ReadCommand { get; }
+
+	public ReactiveCommand<Unit> WriteCommand { get; }
+
+	public ReactiveCommand<Unit> ApplyStreamCommand { get; }
+
+	public void SetMockValue(string value) => currentValueText.Value = value;
+
+	public void Dispose()
+	{
+		disposables.Dispose();
+		ReadCommand.Dispose();
+		WriteCommand.Dispose();
+		ApplyStreamCommand.Dispose();
+		currentValueText.Dispose();
+		EditValueText.Dispose();
+		IsSubscribed.Dispose();
+		PeriodMs.Dispose();
+		errorMessage.Dispose();
+	}
+}
