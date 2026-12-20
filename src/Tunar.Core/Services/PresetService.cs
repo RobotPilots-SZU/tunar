@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -21,15 +22,23 @@ public sealed record PresetPropertyEntry(
 public sealed record TunarPreset(
 	string Host,
 	int Port,
-	IReadOnlyList<PresetStreamEntry> Streams,
-	IReadOnlyList<PresetPropertyEntry> Properties,
-	IReadOnlyList<WaveformWindowConfig>? WaveformWindows = null);
+	ImmutableArray<PresetStreamEntry> Streams,
+	ImmutableArray<PresetPropertyEntry> Properties,
+	ImmutableArray<WaveformWindowConfig> WaveformWindows,
+	ImmutableArray<InstanceTemplate> Templates,
+	ImmutableDictionary<string, string> InstanceAliases,
+	ImmutableDictionary<string, string> InstanceTemplateBindings);
 
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(TunarPreset))]
 [JsonSerializable(typeof(PresetStreamEntry))]
 [JsonSerializable(typeof(PresetPropertyEntry))]
 [JsonSerializable(typeof(WaveformWindowConfig))]
+[JsonSerializable(typeof(PropertyMapping))]
+[JsonSerializable(typeof(InstanceTemplate))]
+[JsonSerializable(typeof(ImmutableDictionary<byte, string>))]
+[JsonSerializable(typeof(ImmutableDictionary<string, PropertyMapping>))]
+[JsonSerializable(typeof(ImmutableDictionary<string, string>))]
 sealed partial class TunarJsonContext : JsonSerializerContext;
 
 public interface IPresetService

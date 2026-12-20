@@ -368,7 +368,15 @@ public sealed class ViewModelsTests
 		public Task<TunarPreset> LoadAsync(
 			string filePath,
 			CancellationToken cancellationToken = default)
-			=> Task.FromResult(LastSaved ?? new TunarPreset("127.0.0.1", 1902, [], []));
+			=> Task.FromResult(LastSaved ?? new TunarPreset(
+				"127.0.0.1",
+				1902,
+				[],
+				[],
+				[],
+				[],
+				[],
+				[]));
 	}
 
 	sealed class FakeCsvExportService : ICsvExportService

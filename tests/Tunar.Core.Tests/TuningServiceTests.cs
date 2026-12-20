@@ -97,22 +97,58 @@ public sealed class TuningServiceTests
 
 			string presetPath = Path.Combine(tempDir, "preset.json");
 			var presetService = new PresetService();
+			var enumLabels = new Dictionary<byte, string>
+			{
+				[0] = "Sine",
+				[1] = "Square",
+				[2] = "Triangle",
+			}.ToImmutableDictionary();
+			var propMappings = new Dictionary<string, PropertyMapping>
+			{
+				["type"] = new("Wave Mode", enumLabels),
+				["amp"] = new("Amplitude", []),
+			}.ToImmutableDictionary();
+			var template = new InstanceTemplate("WaveGen", "Signal Gen", propMappings);
+			var aliases = new Dictionary<string, string>
+			{
+				["wave"] = "Main Wave",
+			}.ToImmutableDictionary();
+			var bindings = new Dictionary<string, string>
+			{
+				["wave"] = "WaveGen",
+			}.ToImmutableDictionary();
+
 			var preset = new TunarPreset(
 				"127.0.0.1",
 				1902,
 				[new PresetStreamEntry(0, "wave", "out", 5, true)],
 				[new PresetPropertyEntry("wave", "amp", PropertyType.F32, "2.5")],
-				[new WaveformWindowConfig("waveform-1", "Waveform 1", [0])]);
+				[new WaveformWindowConfig("waveform-1", "Waveform 1", [0])],
+				[template],
+				aliases,
+				bindings);
 			await presetService.SaveAsync(presetPath, preset);
 			var loaded = await presetService.LoadAsync(presetPath);
 			Assert.Equal(preset.Host, loaded.Host);
 			Assert.Equal(preset.Port, loaded.Port);
 			_ = Assert.Single(loaded.Streams);
 			_ = Assert.Single(loaded.Properties);
-			Assert.NotNull(loaded.WaveformWindows);
 			var window = Assert.Single(loaded.WaveformWindows);
 			Assert.Equal("waveform-1", window.Id);
 			Assert.Equal<uint>([0u], window.StreamIds);
+			var loadedTemplate = Assert.Single(loaded.Templates);
+			Assert.Equal("WaveGen", loadedTemplate.TemplateName);
+			Assert.Equal("Signal Gen", loadedTemplate.InstanceAlias);
+			Assert.Equal("Square", loadedTemplate.Properties["type"].EnumLabels[1]);
+			Assert.Equal("Main Wave", loaded.InstanceAliases["wave"]);
+			Assert.Equal("WaveGen", loaded.InstanceTemplateBindings["wave"]);
+
+			string templatePath = Path.Combine(tempDir, "wave_template.json");
+			await InstanceTemplateService.SaveAsync(templatePath, template);
+			var roundtrippedTemplate = await InstanceTemplateService.LoadAsync(templatePath);
+			Assert.Equal("WaveGen", roundtrippedTemplate.TemplateName);
+			Assert.Equal("Wave Mode", roundtrippedTemplate.Properties["type"].Alias);
+			Assert.Equal("Triangle", roundtrippedTemplate.Properties["type"].EnumLabels[2]);
 		}
 		finally
 		{

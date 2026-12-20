@@ -222,9 +222,12 @@ public sealed class MainViewModel : IMainViewModel
 			var preset = new TunarPreset(
 				Connection.Host.Value,
 				Connection.Port.Value,
-				streamEntries,
-				propertyEntries,
-				[.. workspace.WaveformWindows.Value]);
+				[.. streamEntries],
+				[.. propertyEntries],
+				workspace.WaveformWindows.Value,
+				[],
+				[],
+				[]);
 			await presetService
 				.SaveAsync(filePath, preset, cancellationToken)
 				.ConfigureAwait(false);
@@ -257,11 +260,7 @@ public sealed class MainViewModel : IMainViewModel
 				.ConfigureAwait(false);
 			Connection.Host.Value = preset.Host;
 			Connection.Port.Value = preset.Port;
-
-			if (preset.WaveformWindows is not null)
-			{
-				workspace.ReplaceWaveformWindows([.. preset.WaveformWindows]);
-			}
+			workspace.ReplaceWaveformWindows(preset.WaveformWindows);
 
 			var byName = knownPropertyItems
 				.ToDictionary(static item => (item.InstanceName, item.Name));

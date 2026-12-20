@@ -117,6 +117,15 @@ public sealed record WaveformWindowConfig(
 	string Title,
 	ImmutableArray<uint> StreamIds);
 
+public sealed record PropertyMapping(
+	string? Alias,
+	ImmutableDictionary<byte, string> EnumLabels);
+
+public sealed record InstanceTemplate(
+	string TemplateName,
+	string? InstanceAlias,
+	ImmutableDictionary<string, PropertyMapping> Properties);
+
 public sealed class TuningProtocolException(TuningStatusCode statusCode, string message)
 	: Exception(message)
 {
