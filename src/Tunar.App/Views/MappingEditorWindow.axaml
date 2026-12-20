@@ -1,0 +1,108 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Tunar.ViewModels.Abstractions"
+        xmlns:design="using:Tunar.ViewModels.Design"
+        xmlns:conv="using:Tunar.App.Converters"
+        x:Class="Tunar.App.Views.MappingEditorWindow"
+        x:DataType="vm:IMappingEditorViewModel"
+        Title="{DynamicResource String.Mapping.Title}"
+        Width="620"
+        Height="520"
+        MinWidth="480"
+        MinHeight="360">
+	<Design.DataContext>
+		<design:DesignMappingEditorViewModel />
+	</Design.DataContext>
+	<Grid RowDefinitions="Auto,*,Auto" Margin="10">
+		<!-- Template metadata -->
+		<Border Grid.Row="0" Classes="panel" Margin="0,0,0,8">
+			<Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto">
+				<TextBlock Grid.Column="0"
+				           Margin="0,0,8,0"
+				           VerticalAlignment="Center"
+				           Text="{DynamicResource String.Mapping.TemplateNameLabel}" />
+				<TextBox Grid.Column="1"
+				         Margin="0,0,16,0"
+				         Classes="compact"
+				         Text="{Binding TemplateName.Value}" />
+
+				<TextBlock Grid.Column="2"
+				           Margin="0,0,8,0"
+				           VerticalAlignment="Center"
+				           Text="{DynamicResource String.Mapping.InstanceAliasLabel}" />
+				<TextBox Grid.Column="3"
+				         Classes="compact"
+				         PlaceholderText="{DynamicResource String.Mapping.AliasPlaceholder}"
+				         Text="{Binding InstanceAlias.Value}" />
+			</Grid>
+		</Border>
+
+		<!-- Property alias and Enum8 label mappings -->
+		<Border Grid.Row="1" Classes="panel" Margin="0,0,0,8">
+			<Grid RowDefinitions="Auto,*">
+				<TextBlock Grid.Row="0"
+				           Classes="header"
+				           Margin="0,0,0,6"
+				           Text="{DynamicResource String.Mapping.PropertiesHeader}" />
+				<ScrollViewer Grid.Row="1">
+					<ItemsControl ItemsSource="{Binding Properties}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:IPropertyMappingEntryViewModel">
+								<Border Classes="badge"
+								        Margin="0,0,0,6"
+								        Padding="8,6"
+								        HorizontalAlignment="Stretch">
+									<StackPanel Spacing="4">
+										<Grid ColumnDefinitions="130,Auto,*">
+											<TextBlock Grid.Column="0"
+											           FontWeight="SemiBold"
+											           VerticalAlignment="Center"
+											           TextTrimming="CharacterEllipsis"
+											           Text="{Binding PropertyName}" />
+											<Border Grid.Column="1"
+											        Classes="badge"
+											        Margin="0,0,8,0"
+											        VerticalAlignment="Center">
+												<TextBlock Classes="caption"
+												           Text="{Binding Type}" />
+											</Border>
+											<TextBox Grid.Column="2"
+											         Classes="compact"
+											         PlaceholderText="{DynamicResource String.Mapping.AliasPlaceholder}"
+											         Text="{Binding DisplayAlias.Value}" />
+										</Grid>
+										<TextBox AcceptsReturn="True"
+										         MinHeight="64"
+										         MaxHeight="120"
+										         IsVisible="{Binding Type, Converter={x:Static conv:PropertyTypeEqualityConverter.IsEnum8}}"
+										         PlaceholderText="{DynamicResource String.Mapping.EnumPlaceholder}"
+										         ToolTip.Tip="{DynamicResource String.Mapping.EnumTooltip}"
+										         Text="{Binding EnumLabelsText.Value}" />
+									</StackPanel>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</ScrollViewer>
+			</Grid>
+		</Border>
+
+		<!-- Error and actions -->
+		<Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto">
+			<TextBlock Grid.Column="0"
+			           Classes="error"
+			           VerticalAlignment="Center"
+			           TextTrimming="CharacterEllipsis"
+			           Text="{Binding ErrorMessage.Value}" />
+			<Button Grid.Column="1"
+			        Margin="8,0,6,0"
+			        Classes="compact"
+			        Content="{DynamicResource String.Mapping.Cancel}"
+			        Click="OnCancelClick" />
+			<Button Grid.Column="2"
+			        Classes="compact accent"
+			        Content="{DynamicResource String.Mapping.Save}"
+			        Command="{Binding SaveCommand}" />
+		</Grid>
+	</Grid>
+</Window>

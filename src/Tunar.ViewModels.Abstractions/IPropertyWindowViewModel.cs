@@ -24,4 +24,8 @@ public interface IPropertyWindowViewModel : IDisposable
 	ReactiveCommand<Unit> RedoCommand { get; }
 	ReactiveCommand<TemplateFileRequest> ImportTemplateCommand { get; }
 	ReactiveCommand<TemplateFileRequest> ExportTemplateCommand { get; }
+	ReactiveCommand<string> EditMappingCommand { get; }
+	Observable<IMappingEditorViewModel> MappingEditorRequested { get; }
+	ReactiveCommand<Unit> OpenEnumRulesCommand { get; }
+	Observable<IEnumRulesEditorViewModel> EnumRulesEditorRequested { get; }
 }

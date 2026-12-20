@@ -126,6 +126,11 @@ public sealed record InstanceTemplate(
 	string? InstanceAlias,
 	ImmutableDictionary<string, PropertyMapping> Properties);
 
+public sealed record EnumMappingRule(
+	string RuleName,
+	ImmutableArray<string> Patterns,
+	ImmutableDictionary<byte, string> EnumLabels);
+
 public sealed class TuningProtocolException(TuningStatusCode statusCode, string message)
 	: Exception(message)
 {

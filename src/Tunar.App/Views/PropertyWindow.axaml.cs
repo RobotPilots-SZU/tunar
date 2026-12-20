@@ -1,6 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+
+using R3;
 
 using Tunar.ViewModels.Abstractions;
 using Tunar.ViewModels.Resources;
@@ -10,6 +13,7 @@ namespace Tunar.App.Views;
 public partial class PropertyWindow : Window
 {
 	readonly IPropertyWindowViewModel viewModel = null!;
+	readonly CompositeDisposable disposables = [];
 
 	public PropertyWindow()
 	{
@@ -24,6 +28,32 @@ public partial class PropertyWindow : Window
 		if (App.UseDesignMode)
 		{
 			Title = Strings.PropertyWindowTitleDesign;
+		}
+
+		_ = viewModel.MappingEditorRequested
+			.Subscribe(editorVm => Dispatcher.UIThread.Post(() =>
+			{
+				var dialog = new MappingEditorWindow(editorVm);
+				_ = dialog.ShowDialog(this);
+			}))
+			.AddTo(disposables);
+
+		_ = viewModel.EnumRulesEditorRequested
+			.Subscribe(editorVm => Dispatcher.UIThread.Post(() =>
+			{
+				var dialog = new EnumRulesEditorWindow(editorVm);
+				_ = dialog.ShowDialog(this);
+			}))
+			.AddTo(disposables);
+
+		Closed += (_, _) => disposables.Dispose();
+	}
+
+	void OnEditMappingClick(object? sender, RoutedEventArgs e)
+	{
+		if (sender is Button { DataContext: InstanceViewModel instance })
+		{
+			viewModel.EditMappingCommand.Execute(instance.Name);
 		}
 	}
 

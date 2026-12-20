@@ -27,13 +27,17 @@
 				        Content="{DynamicResource String.Toolbar.Undo}"
 				        Command="{Binding UndoCommand}" />
 				<Button Classes="compact"
+				        Margin="0,0,12,0"
 				        Content="{DynamicResource String.Toolbar.Redo}"
 				        Command="{Binding RedoCommand}" />
+				<Button Classes="compact"
+				        Content="{DynamicResource String.Property.EnumRules}"
+				        Command="{Binding OpenEnumRulesCommand}" />
 			</WrapPanel>
 		</Border>
 
 		<!-- Collapsible instances and property editor -->
-		<ScrollViewer Grid.Row="1" Margin="0,0,0,8" HorizontalScrollBarVisibility="Auto">
+		<ScrollViewer Grid.Row="1" Margin="0,0,0,8" HorizontalScrollBarVisibility="Disabled">
 			<ItemsControl ItemsSource="{Binding Instances.Value}">
 				<ItemsControl.ItemTemplate>
 					<DataTemplate x:DataType="vm:InstanceViewModel">
@@ -42,7 +46,7 @@
 						          HorizontalContentAlignment="Stretch"
 						          Margin="0,0,0,8">
 							<Expander.Header>
-								<Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto"
+								<Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto"
 								      HorizontalAlignment="Stretch">
 									<TextBlock Grid.Column="0"
 									           Classes="header"
@@ -56,9 +60,14 @@
 									<Button Grid.Column="3"
 									        Classes="compact"
 									        Margin="0,0,6,0"
+									        Content="{DynamicResource String.Property.EditMapping}"
+									        Click="OnEditMappingClick" />
+									<Button Grid.Column="4"
+									        Classes="compact"
+									        Margin="0,0,6,0"
 									        Content="{DynamicResource String.Property.ImportTemplate}"
 									        Click="OnImportTemplateClick" />
-									<Button Grid.Column="4"
+									<Button Grid.Column="5"
 									        Classes="compact"
 									        Content="{DynamicResource String.Property.ExportTemplate}"
 									        Click="OnExportTemplateClick" />
@@ -73,6 +82,7 @@
 								          CanUserSortColumns="False"
 								          HeadersVisibility="Column"
 								          GridLinesVisibility="Horizontal"
+								          HorizontalScrollBarVisibility="Auto"
 								          IsReadOnly="True"
 								          Background="Transparent"
 								          BorderThickness="0"
@@ -206,7 +216,7 @@
 												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
 													<AutoCompleteBox Margin="4,2"
 													                 ToolTip.Tip="{DynamicResource String.Property.WindowTooltip}"
-													                 ItemsSource="{Binding #RootWindow.((vm:IPropertyWindowViewModel)DataContext).AvailableWaveformWindowIds.Value}"
+													                 ItemsSource="{Binding #RootWindow.DataContext.AvailableWaveformWindowIds.Value}"
 													                 Text="{Binding AssignedWaveformWindowId.Value, Mode=TwoWay}"
 													                 FilterMode="Contains"
 													                 MinimumPrefixLength="0" />

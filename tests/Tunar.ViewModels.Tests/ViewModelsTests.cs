@@ -340,6 +340,118 @@ public sealed class ViewModelsTests
 		Assert.Equal("Signal Gen", instanceVm.DisplayName.Value);
 	}
 
+	[Fact]
+	public async Task MappingEditorViewModelValidatesAndSavesTemplateToWorkspace()
+	{
+		var service = new FakeTuningService();
+		var history = new PropertyEditHistory();
+		using var workspace = new TuningWorkspaceService();
+		using var propertyVm = new PropertyWindowViewModel(service, history, workspace);
+
+		propertyVm.DiscoverCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => propertyVm.Instances.Value.Length == 1);
+
+		var instance = propertyVm.Instances.Value[0];
+		using var modeItem = new PropertyItemViewModel(
+			0,
+			"wave",
+			new PropertyDescriptor(2, "type", PropertyType.Enum8, false),
+			service,
+			history,
+			workspace);
+		var editorInstance = new InstanceViewModel(
+			instance.InstanceId,
+			instance.Name,
+			instance.DisplayName,
+			[.. instance.Properties, modeItem]);
+
+		using var editor = new MappingEditorViewModel(editorInstance, workspace);
+		int savedCount = 0;
+		using var subSaved = editor.Saved.Subscribe(_ => savedCount++);
+
+		editor.TemplateName.Value = "WaveGen";
+		editor.InstanceAlias.Value = "Edited Gen";
+		editor.Properties[0].DisplayAlias.Value = "Frequency";
+		editor.Properties[2].DisplayAlias.Value = "Mode";
+		editor.Properties[2].EnumLabelsText.Value = "bad_entry";
+
+		editor.SaveCommand.Execute(Unit.Default);
+		Assert.NotNull(editor.ErrorMessage.Value);
+		Assert.Equal(0, savedCount);
+
+		editor.Properties[2].EnumLabelsText.Value = "0=Sine\n1=Square\n2=Triangle";
+		editor.SaveCommand.Execute(Unit.Default);
+
+		Assert.Null(editor.ErrorMessage.Value);
+		Assert.Equal(1, savedCount);
+		var savedTemplate = workspace.GetTemplateForInstance("wave");
+		Assert.NotNull(savedTemplate);
+		Assert.Equal("WaveGen", savedTemplate.TemplateName);
+		Assert.Equal("Edited Gen", savedTemplate.InstanceAlias);
+		Assert.Equal("Frequency", savedTemplate.Properties["freq"].Alias);
+		Assert.Equal("Triangle", savedTemplate.Properties["type"].EnumLabels[2]);
+	}
+
+	[Fact]
+	public void GlobalEnumRulesMatchWildcardsAndRespectTemplateOverride()
+	{
+		var service = new FakeTuningService();
+		var history = new PropertyEditHistory();
+		using var workspace = new TuningWorkspaceService();
+		using var motorLeftMode = new PropertyItemViewModel(
+			0,
+			"motor_left",
+			new PropertyDescriptor(0, "mode", PropertyType.Enum8, false),
+			service,
+			history,
+			workspace);
+		using var motorRightMode = new PropertyItemViewModel(
+			1,
+			"motor_right",
+			new PropertyDescriptor(0, "mode", PropertyType.Enum8, false),
+			service,
+			history,
+			workspace);
+		using var waveType = new PropertyItemViewModel(
+			2,
+			"wave",
+			new PropertyDescriptor(0, "type", PropertyType.Enum8, false),
+			service,
+			history,
+			workspace);
+
+		using var editor = new EnumRulesEditorViewModel(workspace);
+		editor.AddRuleCommand.Execute(Unit.Default);
+		var entry = editor.Rules.Value[0];
+		entry.RuleName.Value = "MotorMode";
+		entry.PatternsText.Value = "motor*.mode";
+		entry.EnumLabelsText.Value = "0=Idle\n1=Torque\n2=Velocity";
+		editor.SaveCommand.Execute(Unit.Default);
+
+		Assert.Null(editor.ErrorMessage.Value);
+		Assert.Equal<string>(["Idle", "Torque", "Velocity"], motorLeftMode.EnumOptions.Value);
+		Assert.Equal<string>(["Idle", "Torque", "Velocity"], motorRightMode.EnumOptions.Value);
+		Assert.Empty(waveType.EnumOptions.Value);
+
+		// Local instance template overrides global wildcard rule
+		var overrideTemplate = new InstanceTemplate(
+			TemplateName: "LeftMotor",
+			InstanceAlias: null,
+			Properties: new Dictionary<string, PropertyMapping>
+			{
+				["mode"] = new(
+					Alias: null,
+					EnumLabels: new Dictionary<byte, string>
+					{
+						[0] = "CustomIdle",
+					}.ToImmutableDictionary()),
+			}.ToImmutableDictionary());
+		workspace.ApplyTemplateToInstance("motor_left", overrideTemplate);
+
+		Assert.Equal<string>(["CustomIdle"], motorLeftMode.EnumOptions.Value);
+		Assert.Equal<string>(["Idle", "Torque", "Velocity"], motorRightMode.EnumOptions.Value);
+	}
+
 	static async Task WaitUntilAsync(Func<bool> predicate, int timeoutMs = 2000)
 	{
 		var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
@@ -467,7 +579,8 @@ public sealed class ViewModelsTests
 				WaveformWindows: [],
 				Templates: [],
 				InstanceAliases: [],
-				InstanceTemplateBindings: []));
+				InstanceTemplateBindings: [],
+				EnumRules: []));
 	}
 
 	sealed class FakeCsvExportService : ICsvExportService

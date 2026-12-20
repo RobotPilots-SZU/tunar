@@ -48,6 +48,26 @@
 	<x:String x:Key="String.Property.WindowTooltip">Target waveform window id</x:String>
 	<x:String x:Key="String.Property.ImportTemplate">Import Template</x:String>
 	<x:String x:Key="String.Property.ExportTemplate">Export Template</x:String>
+	<x:String x:Key="String.Property.EditMapping">Instance Settings</x:String>
+	<x:String x:Key="String.Property.EnumRules">Enum Rules</x:String>
+
+	<x:String x:Key="String.Mapping.Title">Instance Settings</x:String>
+	<x:String x:Key="String.Mapping.TemplateNameLabel">Template Name</x:String>
+	<x:String x:Key="String.Mapping.InstanceAliasLabel">Instance Alias</x:String>
+	<x:String x:Key="String.Mapping.PropertiesHeader">Property Settings</x:String>
+	<x:String x:Key="String.Mapping.AliasPlaceholder">Display alias (optional)</x:String>
+	<x:String x:Key="String.Mapping.EnumPlaceholder">One per line: 0=Sine</x:String>
+	<x:String x:Key="String.Mapping.EnumTooltip">Define Enum8 mappings as byte=label, one per line</x:String>
+	<x:String x:Key="String.Mapping.Save">Save</x:String>
+	<x:String x:Key="String.Mapping.Cancel">Cancel</x:String>
+
+	<x:String x:Key="String.EnumRules.Title">Global Enum Rules</x:String>
+	<x:String x:Key="String.EnumRules.Header">Wildcard Rules</x:String>
+	<x:String x:Key="String.EnumRules.AddRule">Add Rule</x:String>
+	<x:String x:Key="String.EnumRules.RemoveRule">Remove</x:String>
+	<x:String x:Key="String.EnumRules.RuleNamePlaceholder">Rule name</x:String>
+	<x:String x:Key="String.EnumRules.PatternsPlaceholder">One wildcard per line, e.g. motor*.mode</x:String>
+	<x:String x:Key="String.EnumRules.PatternsTooltip">Match instance.property with * and ? wildcards</x:String>
 
 	<x:String x:Key="String.Status.Ready">Ready</x:String>
 	<x:String x:Key="String.Status.Connected">Connected</x:String>

@@ -77,22 +77,24 @@ flowchart TB
    - `IPresetService` & 撤销重做栈：基于 `System.Text.Json` Source Generator（AOT 安全）实现预设导入导出与属性修改 Undo/Redo。
 
 3. **`Tunar.ViewModels.Abstractions`**（并行开发的稳定契约）
-   - 定义 `IConnectionViewModel`、`IPropertyItemViewModel`、`InstanceViewModel`、`IMainViewModel`、`IPropertyWindowViewModel`、`IWaveformWindowViewModel`。
+   - 定义 `IConnectionViewModel`、`IPropertyItemViewModel`、`InstanceViewModel`、`IMainViewModel`、`IPropertyWindowViewModel`、`IMappingEditorViewModel`、`IWaveformWindowViewModel`。
    - 仅暴露 `R3` 的 `BindableReactiveProperty<T>`、`IReadOnlyBindableReactiveProperty<T>`、`ReactiveCommand<T>` 与 `ImmutableArray<T>`。
 
 4. **`Tunar.ViewModels`（并行轨道 A）**
-   - 真实 ViewModel 实现与 Jab `[ServiceProviderModule]` 注册模块。
-   - 配套 `Tunar.ViewModels.Tests`，通过 Fake `ITuningService` 与可控 `TimeProvider`/`FrameProvider` 完成无 UI 单元测试。
+   - 权威状态与信号总线：`TuningWorkspaceService`（单例具体类），集中持有 `activeStreams`、`WaveformWindows`、`IsStreamingEnabled` 及模板/别名/绑定（`InstanceTemplate`、`PropertyMapping`、`InstanceAliases`），并通过 R3 `Subject`/`Observable` 派发 VM 间信号。
+   - `IMainViewModel` 为单例，其余窗口/子 ViewModel 通过 Jab `Transient` 与 `Func<T>` 工厂按需创建。
+   - 配套 `Tunar.ViewModels.Tests`，通过 Fake `ITuningService` 完成无 UI 单元测试。
 
 5. **`Tunar.ViewModels.Design` & `Tunar.App`（并行轨道 B）**
    - `Tunar.ViewModels.Design`：提供与固件 `samples/tuning`（`WaveGenerator`：`type`/`freq`/`amp`/`offset`/`enable`/`out`）一致的设计时假数据与模拟波形流，支持无硬件预览和调试。
    - `Tunar.App`：
-     - **全部颜色、主题、文本资源化**；
-     - 所有 XAML 强制 `x:DataType` 指向 `Tunar.ViewModels.Abstractions` 接口（Compiled Bindings）；
+     - **全部颜色、主题、文本资源化**（XAML 用 `Strings.axaml`，C# 用强类型 `Strings.resx`）；
+     - 所有 XAML 强制 `x:DataType` 指向 `Tunar.ViewModels.Abstractions` 接口（Compiled Bindings），窗口使用 Avalonia 双构造函数 + `<Design.DataContext>`；
      - 入口通过 Jab `[ServiceProvider]` 生成零反射 DI 容器（支持 `--design` 启动参数切换设计时 ViewModel）；
-     - **三类窗口职责拆分**：
-       - **`MainWindow`**（控制台 / 调度入口）：连接/断开与设备能力显示、全局上报总开关、预设导入/导出（含 `WaveformWindowConfig` 列表），呼出 `PropertyWindow` 与新建/聚焦/移除多个 `WaveformWindow`。
-       - **`PropertyWindow`**（低频遍历与监视配置）：`Discover` 遍历实例与属性（`DataGrid`）、单次 `Read`/`Write` + Undo/Redo、勾选参与上报的字段、配置各自 `period_ms` 及目标 `WaveformWindow`。
+     - **窗口职责拆分**：
+       - **`MainWindow`**（控制台 / 调度入口）：连接/断开与设备能力显示、全局上报总开关、预设导入/导出（含 `WaveformWindowConfig`、`InstanceTemplate`、别名与绑定），呼出 `PropertyWindow` 与新建/聚焦/移除多个 `WaveformWindow`。
+       - **`PropertyWindow`**（低频遍历与监视配置）：可折叠 `Expander` 展示实例与属性（`DataGrid`）、单次 `Read`/`Write` + Undo/Redo、`Enum8` 文本/数字双模 `AutoCompleteBox` 编辑、勾选参与上报的字段、配置各自 `period_ms` 及目标 `WaveformWindow`（`AutoCompleteBox` 绑定窗口 ID 列表），并支持按实例导入/导出 `InstanceTemplate` 与呼出映射编辑器。
+       - **`MappingEditorWindow`**（轻量弹窗）：按实例编辑模板名、实例别名、属性别名及 `Enum8` 键值映射（`byte=label`）。
        - **`WaveformWindow`**（可多开，配置驱动）：由 `WaveformWindowConfig(Id, Title, StreamIds)` 唯一标识，只订阅和渲染归属自身的通路数据（薄封装 `ScottPlot.Avalonia` `AvaPlot`），支持单路统计、暂停/清空/录制/CSV 导出，交给操作系统窗口管理器平铺显示。
 
 ---

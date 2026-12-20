@@ -105,4 +105,25 @@
 	<data name="NoTemplateToExport" xml:space="preserve">
 		<value>No template bound to instance {0}</value>
 	</data>
+	<data name="MappingEditorTitleDesign" xml:space="preserve">
+		<value>Instance Settings (Design)</value>
+	</data>
+	<data name="MappingTemplateNameEmpty" xml:space="preserve">
+		<value>Template name cannot be empty</value>
+	</data>
+	<data name="MappingInvalidEnumEntry" xml:space="preserve">
+		<value>Invalid enum entry '{0}' for property '{1}' (expected byte=label)</value>
+	</data>
+	<data name="MappingSaved" xml:space="preserve">
+		<value>Saved instance settings '{0}' for {1}</value>
+	</data>
+	<data name="EnumRulesTitleDesign" xml:space="preserve">
+		<value>Enum Rules (Design)</value>
+	</data>
+	<data name="EnumRuleNameEmpty" xml:space="preserve">
+		<value>Rule name cannot be empty</value>
+	</data>
+	<data name="EnumRulesSaved" xml:space="preserve">
+		<value>Saved {0} global enum rule(s)</value>
+	</data>
 </root>

@@ -27,7 +27,8 @@ public sealed record TunarPreset(
 	ImmutableArray<WaveformWindowConfig> WaveformWindows,
 	ImmutableArray<InstanceTemplate> Templates,
 	ImmutableDictionary<string, string> InstanceAliases,
-	ImmutableDictionary<string, string> InstanceTemplateBindings);
+	ImmutableDictionary<string, string> InstanceTemplateBindings,
+	ImmutableArray<EnumMappingRule> EnumRules);
 
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(TunarPreset))]
@@ -36,6 +37,7 @@ public sealed record TunarPreset(
 [JsonSerializable(typeof(WaveformWindowConfig))]
 [JsonSerializable(typeof(PropertyMapping))]
 [JsonSerializable(typeof(InstanceTemplate))]
+[JsonSerializable(typeof(EnumMappingRule))]
 [JsonSerializable(typeof(ImmutableDictionary<byte, string>))]
 [JsonSerializable(typeof(ImmutableDictionary<string, PropertyMapping>))]
 [JsonSerializable(typeof(ImmutableDictionary<string, string>))]

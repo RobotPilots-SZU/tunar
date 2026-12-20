@@ -121,6 +121,15 @@ public sealed class TuningServiceTests
 				["wave"] = "WaveGen",
 			}.ToImmutableDictionary();
 
+			var enumRule = new EnumMappingRule(
+				RuleName: "MotorMode",
+				Patterns: ["motor*.mode"],
+				EnumLabels: new Dictionary<byte, string>
+				{
+					[0] = "Idle",
+					[1] = "Torque",
+				}.ToImmutableDictionary());
+
 			var preset = new TunarPreset(
 				Host: "127.0.0.1",
 				Port: 1902,
@@ -129,7 +138,8 @@ public sealed class TuningServiceTests
 				WaveformWindows: [new WaveformWindowConfig("waveform-1", "Waveform 1", [0])],
 				Templates: [template],
 				InstanceAliases: aliases,
-				InstanceTemplateBindings: bindings);
+				InstanceTemplateBindings: bindings,
+				EnumRules: [enumRule]);
 			await presetService.SaveAsync(presetPath, preset);
 			var loaded = await presetService.LoadAsync(presetPath);
 			Assert.Equal(preset.Host, loaded.Host);
@@ -145,6 +155,10 @@ public sealed class TuningServiceTests
 			Assert.Equal("Square", loadedTemplate.Properties["type"].EnumLabels[1]);
 			Assert.Equal("Main Wave", loaded.InstanceAliases["wave"]);
 			Assert.Equal("WaveGen", loaded.InstanceTemplateBindings["wave"]);
+			var loadedRule = Assert.Single(loaded.EnumRules);
+			Assert.Equal("MotorMode", loadedRule.RuleName);
+			Assert.Equal<string>(["motor*.mode"], loadedRule.Patterns);
+			Assert.Equal("Torque", loadedRule.EnumLabels[1]);
 
 			string templatePath = Path.Combine(tempDir, "wave_template.json");
 			await InstanceTemplateService.SaveAsync(templatePath, template);

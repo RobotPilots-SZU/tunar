@@ -1,0 +1,95 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Tunar.ViewModels.Abstractions"
+        xmlns:design="using:Tunar.ViewModels.Design"
+        x:Class="Tunar.App.Views.EnumRulesEditorWindow"
+        x:DataType="vm:IEnumRulesEditorViewModel"
+        Title="{DynamicResource String.EnumRules.Title}"
+        Width="680"
+        Height="520"
+        MinWidth="520"
+        MinHeight="360">
+	<Design.DataContext>
+		<design:DesignEnumRulesEditorViewModel />
+	</Design.DataContext>
+	<Grid RowDefinitions="Auto,*,Auto" Margin="10">
+		<!-- Header -->
+		<Border Grid.Row="0" Classes="panel" Margin="0,0,0,8">
+			<Grid ColumnDefinitions="*,Auto">
+				<TextBlock Grid.Column="0"
+				           Classes="header"
+				           VerticalAlignment="Center"
+				           Text="{DynamicResource String.EnumRules.Header}" />
+				<Button Grid.Column="1"
+				        Classes="compact accent"
+				        Content="{DynamicResource String.EnumRules.AddRule}"
+				        Command="{Binding AddRuleCommand}" />
+			</Grid>
+		</Border>
+
+		<!-- Rules list -->
+		<Border Grid.Row="1" Classes="panel" Margin="0,0,0,8">
+			<ScrollViewer HorizontalScrollBarVisibility="Disabled">
+				<ItemsControl ItemsSource="{Binding Rules.Value}">
+					<ItemsControl.ItemTemplate>
+						<DataTemplate x:DataType="vm:IEnumRuleEntryViewModel">
+							<Border Classes="badge"
+							        Margin="0,0,0,8"
+							        Padding="8,6"
+							        HorizontalAlignment="Stretch">
+								<StackPanel Spacing="6">
+									<Grid ColumnDefinitions="*,Auto">
+										<TextBox Grid.Column="0"
+										         Margin="0,0,8,0"
+										         Classes="compact"
+										         PlaceholderText="{DynamicResource String.EnumRules.RuleNamePlaceholder}"
+										         Text="{Binding RuleName.Value}" />
+										<Button Grid.Column="1"
+										        Classes="compact"
+										        Content="{DynamicResource String.EnumRules.RemoveRule}"
+										        Command="{Binding RemoveCommand}" />
+									</Grid>
+									<Grid ColumnDefinitions="*,*">
+										<TextBox Grid.Column="0"
+										         Margin="0,0,6,0"
+										         AcceptsReturn="True"
+										         MinHeight="68"
+										         MaxHeight="120"
+										         PlaceholderText="{DynamicResource String.EnumRules.PatternsPlaceholder}"
+										         ToolTip.Tip="{DynamicResource String.EnumRules.PatternsTooltip}"
+										         Text="{Binding PatternsText.Value}" />
+										<TextBox Grid.Column="1"
+										         AcceptsReturn="True"
+										         MinHeight="68"
+										         MaxHeight="120"
+										         PlaceholderText="{DynamicResource String.Mapping.EnumPlaceholder}"
+										         ToolTip.Tip="{DynamicResource String.Mapping.EnumTooltip}"
+										         Text="{Binding EnumLabelsText.Value}" />
+									</Grid>
+								</StackPanel>
+							</Border>
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+			</ScrollViewer>
+		</Border>
+
+		<!-- Error and actions -->
+		<Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto">
+			<TextBlock Grid.Column="0"
+			           Classes="error"
+			           VerticalAlignment="Center"
+			           TextTrimming="CharacterEllipsis"
+			           Text="{Binding ErrorMessage.Value}" />
+			<Button Grid.Column="1"
+			        Margin="8,0,6,0"
+			        Classes="compact"
+			        Content="{DynamicResource String.Mapping.Cancel}"
+			        Click="OnCancelClick" />
+			<Button Grid.Column="2"
+			        Classes="compact accent"
+			        Content="{DynamicResource String.Mapping.Save}"
+			        Command="{Binding SaveCommand}" />
+		</Grid>
+	</Grid>
+</Window>

@@ -89,6 +89,8 @@ public sealed class TuningWorkspaceService : IDisposable
 	public ImmutableDictionary<string, string> InstanceTemplateBindingsSnapshot
 	{ get; private set; } = [];
 
+	public ImmutableArray<EnumMappingRule> EnumRulesSnapshot { get; private set; } = [];
+
 	public void RequestPropertyWindow() => propertyWindowRequested.OnNext(Unit.Default);
 
 	public void CreateWaveformWindow()
@@ -175,10 +177,17 @@ public sealed class TuningWorkspaceService : IDisposable
 		mappingsChanged.OnNext(Unit.Default);
 	}
 
+	public void ReplaceEnumRules(ImmutableArray<EnumMappingRule> rules)
+	{
+		EnumRulesSnapshot = rules;
+		mappingsChanged.OnNext(Unit.Default);
+	}
+
 	public void ReplaceMappings(
 		ImmutableArray<InstanceTemplate> nextTemplates,
 		ImmutableDictionary<string, string> nextAliases,
-		ImmutableDictionary<string, string> nextBindings)
+		ImmutableDictionary<string, string> nextBindings,
+		ImmutableArray<EnumMappingRule> nextEnumRules)
 	{
 		var builder = ImmutableDictionary.CreateBuilder<string, InstanceTemplate>();
 		foreach (var template in nextTemplates)
@@ -189,6 +198,7 @@ public sealed class TuningWorkspaceService : IDisposable
 		templates = builder.ToImmutable();
 		InstanceAliasesSnapshot = nextAliases;
 		InstanceTemplateBindingsSnapshot = nextBindings;
+		EnumRulesSnapshot = nextEnumRules;
 		mappingsChanged.OnNext(Unit.Default);
 	}
 
@@ -219,6 +229,38 @@ public sealed class TuningWorkspaceService : IDisposable
 			&& template.Properties.TryGetValue(propertyName, out var mapping)
 			? mapping
 			: null;
+	}
+
+	/// <summary>
+	/// Resolves Enum8 labels: instance template overrides first, then global wildcard rules
+	/// </summary>
+	public ImmutableDictionary<byte, string>? GetEnumLabels(
+		string instanceName,
+		string propertyName)
+	{
+		var localLabels = GetPropertyMapping(instanceName, propertyName)?.EnumLabels;
+		if (localLabels is { Count: > 0 })
+		{
+			return localLabels;
+		}
+
+		string fullName = $"{instanceName}.{propertyName}";
+		foreach (var rule in EnumRulesSnapshot)
+		{
+			foreach (string pattern in rule.Patterns)
+			{
+				if (!string.IsNullOrWhiteSpace(pattern)
+					&& System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(
+						pattern.Trim(),
+						fullName,
+						ignoreCase: true))
+				{
+					return rule.EnumLabels;
+				}
+			}
+		}
+
+		return null;
 	}
 
 	public ImmutableArray<(StreamConfig Config, string Label)> ResolveSeriesForWindow(

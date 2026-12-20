@@ -121,7 +121,7 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 	public string Label => $"{InstanceName}.{Name}";
 
 	ImmutableDictionary<byte, string>? CurrentEnumLabels
-		=> workspace.GetPropertyMapping(InstanceName, Name)?.EnumLabels;
+		=> workspace.GetEnumLabels(InstanceName, Name);
 
 	public void ApplyExternalValue(PropertyValue value)
 	{

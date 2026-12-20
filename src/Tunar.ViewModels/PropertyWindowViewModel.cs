@@ -21,12 +21,18 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 		CompositeFormat.Parse(Strings.TemplateExported);
 	static readonly CompositeFormat NoTemplateToExportFormat =
 		CompositeFormat.Parse(Strings.NoTemplateToExport);
+	static readonly CompositeFormat MappingSavedFormat =
+		CompositeFormat.Parse(Strings.MappingSaved);
+	static readonly CompositeFormat EnumRulesSavedFormat =
+		CompositeFormat.Parse(Strings.EnumRulesSaved);
 
 	readonly ITuningService tuningService;
 	readonly PropertyEditHistory editHistory;
 	readonly TuningWorkspaceService workspace;
 	readonly CompositeDisposable disposables = [];
 	readonly Subject<string?> statusStream = new();
+	readonly Subject<IMappingEditorViewModel> mappingEditorRequested = new();
+	readonly Subject<IEnumRulesEditorViewModel> enumRulesEditorRequested = new();
 
 	public PropertyWindowViewModel(
 		ITuningService tuningService,
@@ -38,6 +44,8 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 		this.workspace = workspace;
 
 		_ = statusStream.AddTo(disposables);
+		_ = mappingEditorRequested.AddTo(disposables);
+		_ = enumRulesEditorRequested.AddTo(disposables);
 
 		StatusMessage = statusStream
 			.ToReadOnlyBindableReactiveProperty(null)
@@ -98,6 +106,16 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			.SubscribeAwait(ExportTemplateAsync, AwaitOperation.Drop)
 			.AddTo(disposables);
 
+		EditMappingCommand = new ReactiveCommand<string>().AddTo(disposables);
+		_ = EditMappingCommand
+			.Subscribe(OpenMappingEditor)
+			.AddTo(disposables);
+
+		OpenEnumRulesCommand = new ReactiveCommand<Unit>().AddTo(disposables);
+		_ = OpenEnumRulesCommand
+			.Subscribe(_ => OpenEnumRulesEditor())
+			.AddTo(disposables);
+
 		_ = canUndoStream.Connect().AddTo(disposables);
 		_ = canRedoStream.Connect().AddTo(disposables);
 		_ = discoverResults.Connect().AddTo(disposables);
@@ -116,6 +134,12 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 	public ReactiveCommand<Unit> RedoCommand { get; }
 	public ReactiveCommand<TemplateFileRequest> ImportTemplateCommand { get; }
 	public ReactiveCommand<TemplateFileRequest> ExportTemplateCommand { get; }
+	public ReactiveCommand<string> EditMappingCommand { get; }
+	public Observable<IMappingEditorViewModel> MappingEditorRequested
+		=> mappingEditorRequested;
+	public ReactiveCommand<Unit> OpenEnumRulesCommand { get; }
+	public Observable<IEnumRulesEditorViewModel> EnumRulesEditorRequested
+		=> enumRulesEditorRequested;
 
 	public void Dispose()
 	{
@@ -139,6 +163,37 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 				(prop as IDisposable)?.Dispose();
 			}
 		}
+	}
+
+	void OpenMappingEditor(string instanceName)
+	{
+		var instance = Instances.Value.FirstOrDefault(item => item.Name == instanceName);
+		if (instance is null)
+		{
+			return;
+		}
+
+		var editor = new MappingEditorViewModel(instance, workspace);
+		_ = editor.Saved
+			.Subscribe(_ => statusStream.OnNext(string.Format(
+				CultureInfo.CurrentCulture,
+				MappingSavedFormat,
+				editor.TemplateName.Value,
+				editor.InstanceName)))
+			.AddTo(disposables);
+		mappingEditorRequested.OnNext(editor);
+	}
+
+	void OpenEnumRulesEditor()
+	{
+		var editor = new EnumRulesEditorViewModel(workspace);
+		_ = editor.Saved
+			.Subscribe(_ => statusStream.OnNext(string.Format(
+				CultureInfo.CurrentCulture,
+				EnumRulesSavedFormat,
+				workspace.EnumRulesSnapshot.Length)))
+			.AddTo(disposables);
+		enumRulesEditorRequested.OnNext(editor);
 	}
 
 	async ValueTask ImportTemplateAsync(
