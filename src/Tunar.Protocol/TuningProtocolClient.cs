@@ -1,6 +1,9 @@
 using System.Collections.Concurrent;
+
 using Google.Protobuf;
+
 using Tunar.Models;
+
 using Pb = Robotpilots.Proto.Tuning;
 
 namespace Tunar.Protocol;
@@ -63,6 +66,7 @@ public sealed class TuningProtocolClient : ITuningProtocolClient
 			catch (OperationCanceledException)
 			{
 			}
+
 			receiveLoop = null;
 		}
 
@@ -336,7 +340,7 @@ public sealed class TuningProtocolClient : ITuningProtocolClient
 						TaskCompletionSource<Pb.TuningResponse>))state!;
 				if (map.TryRemove(id, out _))
 				{
-					source.TrySetException(new TimeoutException($"Tuning request {id} timed out"));
+					_ = source.TrySetException(new TimeoutException($"Tuning request {id} timed out"));
 				}
 			},
 			(pending, requestId, tcs));
@@ -350,7 +354,7 @@ public sealed class TuningProtocolClient : ITuningProtocolClient
 		}
 		catch
 		{
-			pending.TryRemove(requestId, out _);
+			_ = pending.TryRemove(requestId, out _);
 			throw;
 		}
 	}
@@ -412,8 +416,9 @@ public sealed class TuningProtocolClient : ITuningProtocolClient
 			case Pb.TuningMessage.KindOneofCase.Response:
 				if (pending.TryRemove(message.Response.RequestId, out var tcs))
 				{
-					tcs.TrySetResult(message.Response);
+					_ = tcs.TrySetResult(message.Response);
 				}
+
 				break;
 
 			case Pb.TuningMessage.KindOneofCase.StreamData:
@@ -438,8 +443,8 @@ public sealed class TuningProtocolClient : ITuningProtocolClient
 			new StreamSample(data.StreamId, data.Seq, data.TimestampMs, value));
 	}
 
-	void OnTransportStateChanged(TransportState state) =>
-		ConnectionStateChanged?.Invoke(ProtoMapper.ToConnectionState(state));
+	void OnTransportStateChanged(TransportState state)
+		=> ConnectionStateChanged?.Invoke(ProtoMapper.ToConnectionState(state));
 
 	void FailAllPending(Exception exception)
 	{
@@ -447,7 +452,7 @@ public sealed class TuningProtocolClient : ITuningProtocolClient
 		{
 			if (pending.TryRemove(id, out _))
 			{
-				tcs.TrySetException(exception);
+				_ = tcs.TrySetException(exception);
 			}
 		}
 	}

@@ -5,26 +5,26 @@ namespace Tunar.Protocol;
 public sealed class TcpTransport : ITransport
 {
 	public const string DefaultHost = "127.0.0.1";
-	public const int DefaultPort = 1902;
+	public const int DefaultPort = 19002;
 
 	readonly SemaphoreSlim writeLock = new(1, 1);
 	TcpClient? client;
 	NetworkStream? stream;
-	TransportState state = TransportState.Disconnected;
 
 	public TransportState State
 	{
-		get => state;
+		get;
 		private set
 		{
-			if (state == value)
+			if (field == value)
 			{
 				return;
 			}
-			state = value;
+
+			field = value;
 			StateChanged?.Invoke(value);
 		}
-	}
+	} = TransportState.Disconnected;
 
 	public event Action<TransportState>? StateChanged;
 
@@ -76,7 +76,7 @@ public sealed class TcpTransport : ITransport
 		}
 		finally
 		{
-			writeLock.Release();
+			_ = writeLock.Release();
 		}
 	}
 

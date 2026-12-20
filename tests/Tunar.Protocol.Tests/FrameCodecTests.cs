@@ -1,4 +1,5 @@
 using Tunar.Protocol;
+
 using Xunit;
 
 namespace Tunar.Protocol.Tests;
@@ -8,7 +9,7 @@ public sealed class FrameCodecTests
 	[Fact]
 	public void Crc16MatchesStandardCheckVector()
 	{
-		ReadOnlySpan<byte> data = "123456789"u8;
+		var data = "123456789"u8;
 		ushort crc = Crc16Mcrf4xx.Compute(data);
 		Assert.Equal((ushort)0x6F91, crc);
 	}

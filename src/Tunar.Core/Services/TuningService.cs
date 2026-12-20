@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+
 using R3;
+
 using Tunar.Models;
 using Tunar.Protocol;
 
@@ -37,28 +39,28 @@ public sealed class TuningService : ITuningService
 		await client.ConnectAsync(host, port, cancellationToken).ConfigureAwait(false);
 	}
 
-	public Task DisconnectAsync(CancellationToken cancellationToken = default) =>
-		client.DisconnectAsync(cancellationToken);
+	public Task DisconnectAsync(CancellationToken cancellationToken = default)
+		=> client.DisconnectAsync(cancellationToken);
 
 	public Task<DeviceCapabilities> HelloAsync(
 		uint clientProtocolVersion = 1,
-		CancellationToken cancellationToken = default) =>
-		client.HelloAsync(clientProtocolVersion, cancellationToken);
+		CancellationToken cancellationToken = default)
+		=> client.HelloAsync(clientProtocolVersion, cancellationToken);
 
 	public Task<IReadOnlyList<InstanceDescriptor>> DiscoverAllAsync(
-		CancellationToken cancellationToken = default) =>
-		client.DiscoverAllAsync(cancellationToken);
+		CancellationToken cancellationToken = default)
+		=> client.DiscoverAllAsync(cancellationToken);
 
 	public Task<(PropertyType Type, PropertyValue Value)> GetPropertyAsync(
 		PropertyRef target,
-		CancellationToken cancellationToken = default) =>
-		client.GetPropertyAsync(target, cancellationToken);
+		CancellationToken cancellationToken = default)
+		=> client.GetPropertyAsync(target, cancellationToken);
 
 	public Task SetPropertyAsync(
 		PropertyRef target,
 		PropertyValue value,
-		CancellationToken cancellationToken = default) =>
-		client.SetPropertyAsync(target, value, cancellationToken);
+		CancellationToken cancellationToken = default)
+		=> client.SetPropertyAsync(target, value, cancellationToken);
 
 	public async Task SetStreamAsync(
 		StreamConfig config,
@@ -73,7 +75,7 @@ public sealed class TuningService : ITuningService
 		CancellationToken cancellationToken = default)
 	{
 		await client.RemoveStreamAsync(streamId, cancellationToken).ConfigureAwait(false);
-		trackers.TryRemove(streamId, out _);
+		_ = trackers.TryRemove(streamId, out _);
 	}
 
 	public async Task ClearStreamsAsync(CancellationToken cancellationToken = default)
@@ -84,12 +86,12 @@ public sealed class TuningService : ITuningService
 
 	public Task SetStreamingEnabledAsync(
 		bool enabled,
-		CancellationToken cancellationToken = default) =>
-		client.SetStreamingEnabledAsync(enabled, cancellationToken);
+		CancellationToken cancellationToken = default)
+		=> client.SetStreamingEnabledAsync(enabled, cancellationToken);
 
 	public Task<StreamTableSnapshot> ListStreamsAsync(
-		CancellationToken cancellationToken = default) =>
-		client.ListStreamsAsync(cancellationToken);
+		CancellationToken cancellationToken = default)
+		=> client.ListStreamsAsync(cancellationToken);
 
 	public async ValueTask DisposeAsync()
 	{
@@ -136,7 +138,7 @@ public sealed class TuningService : ITuningService
 					double instantHz = 1000.0 / dtMs;
 					estimatedHz = estimatedHz == 0
 						? instantHz
-						: (estimatedHz * 0.8) + (instantHz * 0.2);
+						: estimatedHz * 0.8 + instantHz * 0.2;
 				}
 			}
 

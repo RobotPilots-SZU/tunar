@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+
 using Tunar.Models;
 
 namespace Tunar.Core.Services;
@@ -27,7 +28,7 @@ public sealed record TunarPreset(
 [JsonSerializable(typeof(TunarPreset))]
 [JsonSerializable(typeof(PresetStreamEntry))]
 [JsonSerializable(typeof(PresetPropertyEntry))]
-internal sealed partial class TunarJsonContext : JsonSerializerContext;
+sealed partial class TunarJsonContext : JsonSerializerContext;
 
 public interface IPresetService
 {

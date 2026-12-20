@@ -25,7 +25,7 @@ public static class FrameEncoder
 		}
 
 		byte[] buffer = new byte[FrameConstants.OverheadSize + payload.Length];
-		Encode(payload, buffer);
+		_ = Encode(payload, buffer);
 		return buffer;
 	}
 
@@ -105,6 +105,7 @@ public sealed class FrameDecoder(int maxPayloadSize = FrameConstants.DefaultMaxP
 				{
 					state = DecodeState.WaitSof1;
 				}
+
 				return false;
 
 			case DecodeState.WaitSof1:
@@ -120,6 +121,7 @@ public sealed class FrameDecoder(int maxPayloadSize = FrameConstants.DefaultMaxP
 				{
 					state = DecodeState.WaitSof0;
 				}
+
 				return false;
 
 			case DecodeState.ReadLenLo:
@@ -139,6 +141,7 @@ public sealed class FrameDecoder(int maxPayloadSize = FrameConstants.DefaultMaxP
 						: DecodeState.WaitSof0;
 					return false;
 				}
+
 				state = payloadLength == 0 ? DecodeState.ReadCrcLo : DecodeState.ReadPayload;
 				return false;
 
@@ -149,6 +152,7 @@ public sealed class FrameDecoder(int maxPayloadSize = FrameConstants.DefaultMaxP
 				{
 					state = DecodeState.ReadCrcLo;
 				}
+
 				return false;
 
 			case DecodeState.ReadCrcLo:
@@ -163,11 +167,13 @@ public sealed class FrameDecoder(int maxPayloadSize = FrameConstants.DefaultMaxP
 				{
 					return true;
 				}
+
 				CrcErrorCount++;
 				if (value == FrameConstants.Sof0)
 				{
 					state = DecodeState.WaitSof1;
 				}
+
 				return false;
 
 			default:

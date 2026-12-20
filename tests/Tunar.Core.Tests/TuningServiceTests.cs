@@ -1,7 +1,9 @@
 using R3;
+
 using Tunar.Core.Services;
 using Tunar.Models;
 using Tunar.Protocol;
+
 using Xunit;
 
 namespace Tunar.Core.Tests;
@@ -20,15 +22,15 @@ public sealed class TuningServiceTests
 		Assert.Equal(16u, caps.MaxStreams);
 
 		var instances = await service.DiscoverAllAsync();
-		Assert.Single(instances);
+		_ = Assert.Single(instances);
 		Assert.Equal("wave", instances[0].Name);
 		Assert.Equal(2, instances[0].Properties.Count);
 
 		var target = new PropertyRef(0, 0);
-		await service.SetPropertyAsync(target, PropertyValue.FromF32(3.5f));
+		await service.SetPropertyAsync(target, 3.5f);
 		var (type, value) = await service.GetPropertyAsync(target);
 		Assert.Equal(PropertyType.F32, type);
-		Assert.Equal(3.5f, value.AsF32());
+		Assert.Equal(3.5f, value is float f ? f : throw new InvalidOperationException());
 	}
 
 	[Fact]
@@ -40,13 +42,13 @@ public sealed class TuningServiceTests
 
 		var received = new List<StreamSample>();
 		var stats = new List<StreamStats>();
-		using var subData = service.StreamData.Subscribe(sample => received.Add(sample));
-		using var subStats = service.StreamStats.Subscribe(item => stats.Add(item));
+		using var subData = service.StreamData.Subscribe(received.Add);
+		using var subStats = service.StreamStats.Subscribe(stats.Add);
 
 		fakeClient.EmitStreamSample(
-			new StreamSample(2, 0, 100, PropertyValue.FromF32(1.0f)));
+			new StreamSample(2, 0, 100, 1.0f));
 		fakeClient.EmitStreamSample(
-			new StreamSample(2, 3, 110, PropertyValue.FromF32(2.0f)));
+			new StreamSample(2, 3, 110, 2.0f));
 
 		Assert.Equal(2, received.Count);
 		Assert.Equal(2u, stats[^1].DroppedCount);
@@ -60,32 +62,32 @@ public sealed class TuningServiceTests
 		var target = new PropertyRef(0, 1);
 		history.Record(new PropertyEditRecord(
 			target,
-			PropertyValue.FromF32(1.0f),
-			PropertyValue.FromF32(2.0f)));
+			1.0f,
+			2.0f));
 
 		Assert.True(history.CanUndo);
 		Assert.False(history.CanRedo);
 
 		Assert.True(history.TryPopUndo(out var undone));
-		Assert.Equal(1.0f, undone.PreviousValue.AsF32());
+		Assert.Equal(1.0f, undone.PreviousValue is float prev ? prev : throw new InvalidOperationException());
 		Assert.True(history.CanRedo);
 
 		Assert.True(history.TryPopRedo(out var redone));
-		Assert.Equal(2.0f, redone.NextValue.AsF32());
+		Assert.Equal(2.0f, redone.NextValue is float next ? next : throw new InvalidOperationException());
 	}
 
 	[Fact]
 	public async Task CsvAndPresetServicesRoundtrip()
 	{
 		string tempDir = Path.Combine(Path.GetTempPath(), $"tunar-test-{Guid.NewGuid():N}");
-		Directory.CreateDirectory(tempDir);
+		_ = Directory.CreateDirectory(tempDir);
 		try
 		{
 			string csvPath = Path.Combine(tempDir, "samples.csv");
 			var csvService = new CsvExportService();
 			await csvService.ExportSamplesAsync(
 				csvPath,
-				[new StreamSample(0, 1, 42, PropertyValue.FromF32(1.25f))],
+				[new StreamSample(0, 1, 42, 1.25f)],
 				new Dictionary<uint, string> { [0] = "wave.out" });
 			string csv = await File.ReadAllTextAsync(csvPath);
 			Assert.Contains("timestamp_ms,stream_id,stream_name,seq,type,value", csv);
@@ -102,8 +104,8 @@ public sealed class TuningServiceTests
 			var loaded = await presetService.LoadAsync(presetPath);
 			Assert.Equal(preset.Host, loaded.Host);
 			Assert.Equal(preset.Port, loaded.Port);
-			Assert.Single(loaded.Streams);
-			Assert.Single(loaded.Properties);
+			_ = Assert.Single(loaded.Streams);
+			_ = Assert.Single(loaded.Properties);
 		}
 		finally
 		{
@@ -140,12 +142,12 @@ public sealed class TuningServiceTests
 
 		public Task<DeviceCapabilities> HelloAsync(
 			uint clientProtocolVersion = 1,
-			CancellationToken cancellationToken = default) =>
-			Task.FromResult(new DeviceCapabilities(1, 1, 16, 2, 256));
+			CancellationToken cancellationToken = default)
+			=> Task.FromResult(new DeviceCapabilities(1, 1, 16, 2, 256));
 
 		public Task<IReadOnlyList<InstanceDescriptor>> DiscoverAllAsync(
-			CancellationToken cancellationToken = default) =>
-			Task.FromResult<IReadOnlyList<InstanceDescriptor>>([
+			CancellationToken cancellationToken = default)
+			=> Task.FromResult<IReadOnlyList<InstanceDescriptor>>([
 				new InstanceDescriptor(0, "wave", 2, [
 					new PropertyDescriptor(0, "freq", PropertyType.F32, false),
 					new PropertyDescriptor(1, "out", PropertyType.F32, true),
@@ -154,39 +156,41 @@ public sealed class TuningServiceTests
 
 		public Task<(PropertyType Type, PropertyValue Value)> GetPropertyAsync(
 			PropertyRef target,
-			CancellationToken cancellationToken = default) =>
-			Task.FromResult((PropertyType.F32, PropertyValue.FromF32(freq)));
+			CancellationToken cancellationToken = default)
+			=> Task.FromResult<(PropertyType, PropertyValue)>((PropertyType.F32, freq));
 
 		public Task SetPropertyAsync(
 			PropertyRef target,
 			PropertyValue value,
 			CancellationToken cancellationToken = default)
 		{
-			freq = value.AsF32();
+			freq = value is float f
+				? f
+				: throw new InvalidOperationException($"Expected F32, got {value.Type}");
 			return Task.CompletedTask;
 		}
 
 		public Task SetStreamAsync(
 			StreamConfig config,
-			CancellationToken cancellationToken = default) =>
-			Task.CompletedTask;
+			CancellationToken cancellationToken = default)
+			=> Task.CompletedTask;
 
 		public Task RemoveStreamAsync(
 			uint streamId,
-			CancellationToken cancellationToken = default) =>
-			Task.CompletedTask;
+			CancellationToken cancellationToken = default)
+			=> Task.CompletedTask;
 
-		public Task ClearStreamsAsync(CancellationToken cancellationToken = default) =>
-			Task.CompletedTask;
+		public Task ClearStreamsAsync(CancellationToken cancellationToken = default)
+			=> Task.CompletedTask;
 
 		public Task SetStreamingEnabledAsync(
 			bool enabled,
-			CancellationToken cancellationToken = default) =>
-			Task.CompletedTask;
+			CancellationToken cancellationToken = default)
+			=> Task.CompletedTask;
 
 		public Task<StreamTableSnapshot> ListStreamsAsync(
-			CancellationToken cancellationToken = default) =>
-			Task.FromResult(new StreamTableSnapshot(true, []));
+			CancellationToken cancellationToken = default)
+			=> Task.FromResult(new StreamTableSnapshot(true, []));
 
 		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 	}

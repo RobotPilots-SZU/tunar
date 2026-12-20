@@ -1,4 +1,5 @@
 using Tunar.Models;
+
 using Pb = Robotpilots.Proto.Tuning;
 
 namespace Tunar.Protocol;
@@ -28,34 +29,28 @@ static class ProtoMapper
 		_ => TuningStatusCode.Unspecified,
 	};
 
-	public static PropertyValue ToDomain(Pb.PropertyValue? value)
-	{
-		if (value is null)
-		{
-			throw new InvalidDataException("Missing PropertyValue payload");
-		}
+	public static PropertyValue ToDomain(Pb.PropertyValue? value) => value is null
+			? throw new InvalidDataException("Missing PropertyValue payload")
+			: value.ValueCase switch
+			{
+				Pb.PropertyValue.ValueOneofCase.F32Value => value.F32Value,
+				Pb.PropertyValue.ValueOneofCase.I32Value => value.I32Value,
+				Pb.PropertyValue.ValueOneofCase.U32Value => value.U32Value,
+				Pb.PropertyValue.ValueOneofCase.BoolValue => value.BoolValue,
+				Pb.PropertyValue.ValueOneofCase.Enum8Value => value.Enum8Value <= byte.MaxValue
+					? (byte)value.Enum8Value
+					: throw new InvalidDataException(
+						$"Enum8 value out of range: {value.Enum8Value}"),
+				_ => throw new InvalidDataException("Empty PropertyValue oneof"),
+			};
 
-		return value.ValueCase switch
-		{
-			Pb.PropertyValue.ValueOneofCase.F32Value => PropertyValue.FromF32(value.F32Value),
-			Pb.PropertyValue.ValueOneofCase.I32Value => PropertyValue.FromI32(value.I32Value),
-			Pb.PropertyValue.ValueOneofCase.U32Value => PropertyValue.FromU32(value.U32Value),
-			Pb.PropertyValue.ValueOneofCase.BoolValue => PropertyValue.FromBool(value.BoolValue),
-			Pb.PropertyValue.ValueOneofCase.Enum8Value => value.Enum8Value <= byte.MaxValue
-				? PropertyValue.FromEnum8((byte)value.Enum8Value)
-				: throw new InvalidDataException(
-					$"Enum8 value out of range: {value.Enum8Value}"),
-			_ => throw new InvalidDataException("Empty PropertyValue oneof"),
-		};
-	}
-
-	public static Pb.PropertyValue ToProto(PropertyValue value) => value.Type switch
+	public static Pb.PropertyValue ToProto(PropertyValue value) => value switch
 	{
-		PropertyType.F32 => new Pb.PropertyValue { F32Value = value.AsF32() },
-		PropertyType.I32 => new Pb.PropertyValue { I32Value = value.AsI32() },
-		PropertyType.U32 => new Pb.PropertyValue { U32Value = value.AsU32() },
-		PropertyType.Bool => new Pb.PropertyValue { BoolValue = value.AsBool() },
-		PropertyType.Enum8 => new Pb.PropertyValue { Enum8Value = value.AsEnum8() },
+		float f => new Pb.PropertyValue { F32Value = f },
+		int i => new Pb.PropertyValue { I32Value = i },
+		uint u => new Pb.PropertyValue { U32Value = u },
+		bool b => new Pb.PropertyValue { BoolValue = b },
+		byte e => new Pb.PropertyValue { Enum8Value = e },
 		_ => throw new ArgumentOutOfRangeException(
 			nameof(value),
 			value.Type,
@@ -68,8 +63,8 @@ static class ProtoMapper
 		PropertyId = target.PropertyId,
 	};
 
-	public static PropertyRef ToDomain(Pb.PropertyRef target) =>
-		new(target.InstanceId, target.PropertyId);
+	public static PropertyRef ToDomain(Pb.PropertyRef target)
+		=> new(target.InstanceId, target.PropertyId);
 
 	public static StreamConfig ToDomain(Pb.StreamConfig config) => new(
 		config.StreamId,

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+
 using Tunar.Models;
 
 namespace Tunar.Core.Services;
@@ -22,18 +23,18 @@ public sealed class CsvExportService : ICsvExportService
 		CancellationToken cancellationToken = default)
 	{
 		var builder = new StringBuilder();
-		builder.AppendLine("timestamp_ms,stream_id,stream_name,seq,type,value");
+		_ = builder.AppendLine("timestamp_ms,stream_id,stream_name,seq,type,value");
 
 		foreach (var sample in samples)
 		{
-			string name = streamNames is not null && streamNames.TryGetValue(sample.StreamId, out var n)
+			string name = streamNames is not null && streamNames.TryGetValue(sample.StreamId, out string? n)
 				? EscapeCsv(n)
 				: string.Empty;
-			string valueText = sample.Value.Type == PropertyType.F32
-				? sample.Value.AsF32().ToString("G9", CultureInfo.InvariantCulture)
+			string valueText = sample.Value is float f
+				? f.ToString("G9", CultureInfo.InvariantCulture)
 				: sample.Value.ToString();
 
-			builder.Append(sample.TimestampMs).Append(',')
+			_ = builder.Append(sample.TimestampMs).Append(',')
 				.Append(sample.StreamId).Append(',')
 				.Append(name).Append(',')
 				.Append(sample.Seq).Append(',')
@@ -45,13 +46,5 @@ public sealed class CsvExportService : ICsvExportService
 			.ConfigureAwait(false);
 	}
 
-	static string EscapeCsv(string value)
-	{
-		if (!value.Contains(',') && !value.Contains('"') && !value.Contains('\n'))
-		{
-			return value;
-		}
-
-		return $"\"{value.Replace("\"", "\"\"")}\"";
-	}
+	static string EscapeCsv(string value) => !value.Contains(',') && !value.Contains('"') && !value.Contains('\n') ? value : $"\"{value.Replace("\"", "\"\"")}\"";
 }
