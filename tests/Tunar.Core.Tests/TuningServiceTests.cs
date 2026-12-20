@@ -130,6 +130,11 @@ public sealed class TuningServiceTests
 					[1] = "Torque",
 				}.ToImmutableDictionary());
 
+			var propertyAliases = new Dictionary<string, string>
+			{
+				["wave.amp"] = "Gain",
+			}.ToImmutableDictionary();
+
 			var preset = new TunarPreset(
 				Host: "127.0.0.1",
 				Port: 1902,
@@ -139,7 +144,8 @@ public sealed class TuningServiceTests
 				Templates: [template],
 				InstanceAliases: aliases,
 				InstanceTemplateBindings: bindings,
-				EnumRules: [enumRule]);
+				EnumRules: [enumRule],
+				PropertyAliases: propertyAliases);
 			await presetService.SaveAsync(presetPath, preset);
 			var loaded = await presetService.LoadAsync(presetPath);
 			Assert.Equal(preset.Host, loaded.Host);
@@ -159,6 +165,7 @@ public sealed class TuningServiceTests
 			Assert.Equal("MotorMode", loadedRule.RuleName);
 			Assert.Equal<string>(["motor*.mode"], loadedRule.Patterns);
 			Assert.Equal("Torque", loadedRule.EnumLabels[1]);
+			Assert.Equal("Gain", loaded.PropertyAliases["wave.amp"]);
 
 			string templatePath = Path.Combine(tempDir, "wave_template.json");
 			await InstanceTemplateService.SaveAsync(templatePath, template);

@@ -12,6 +12,7 @@ public interface IPropertyItemViewModel
 	string InstanceName { get; }
 	string Name { get; }
 	IReadOnlyBindableReactiveProperty<string> DisplayName { get; }
+	BindableReactiveProperty<string> AliasText { get; }
 	PropertyType Type { get; }
 	bool IsReadOnly { get; }
 	IReadOnlyBindableReactiveProperty<ImmutableArray<string>> EnumOptions { get; }

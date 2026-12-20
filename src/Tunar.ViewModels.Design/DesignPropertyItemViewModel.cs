@@ -40,6 +40,10 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 		this.onStreamApply = onStreamApply;
 
 		displayName = new BindableReactiveProperty<string>(alias ?? name);
+		AliasText = new BindableReactiveProperty<string>(alias ?? name);
+		_ = AliasText.Subscribe(text =>
+			displayName.Value = string.IsNullOrWhiteSpace(text) ? name : text.Trim())
+			.AddTo(ref disposables);
 		enumOptions = new BindableReactiveProperty<ImmutableArray<string>>(options ?? []);
 		currentValueText = new BindableReactiveProperty<string>(initialValue);
 		EditValueText = new BindableReactiveProperty<string>(initialValue);
@@ -84,6 +88,8 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 
 	public IReadOnlyBindableReactiveProperty<string> DisplayName => displayName;
 
+	public BindableReactiveProperty<string> AliasText { get; }
+
 	public PropertyType Type { get; }
 
 	public bool IsReadOnly { get; }
@@ -117,6 +123,7 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 		WriteCommand.Dispose();
 		ApplyStreamCommand.Dispose();
 		displayName.Dispose();
+		AliasText.Dispose();
 		enumOptions.Dispose();
 		currentValueText.Dispose();
 		EditValueText.Dispose();

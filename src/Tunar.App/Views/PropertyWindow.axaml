@@ -88,26 +88,30 @@
 								          BorderThickness="0"
 								          x:CompileBindings="True">
 									<DataGrid.Columns>
-										<DataGridTemplateColumn Width="Auto" MinWidth="128">
+										<DataGridTemplateColumn Width="Auto" MinWidth="152">
 											<DataGridTemplateColumn.Header>
 												<TextBlock Text="{DynamicResource String.Property.Header.Name}"
 												           ToolTip.Tip="{DynamicResource String.Property.Header.NameTooltip}" />
 											</DataGridTemplateColumn.Header>
 											<DataGridTemplateColumn.CellTemplate>
 												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
-													<StackPanel Margin="6,2"
-													            Orientation="Horizontal"
-													            Spacing="6"
-													            VerticalAlignment="Center"
-													            ToolTip.Tip="{Binding Name}">
-														<TextBlock Text="{Binding DisplayName.Value}"
-														           VerticalAlignment="Center" />
-														<Border Classes="badge"
+													<Grid Margin="4,2"
+													      ColumnDefinitions="*,Auto"
+													      ToolTip.Tip="{Binding Name}">
+														<TextBox Grid.Column="0"
+														         Classes="compact"
+														         MinWidth="104"
+														         PlaceholderText="{Binding Name}"
+														         Text="{Binding AliasText.Value, Mode=TwoWay}" />
+														<Border Grid.Column="1"
+														        Classes="badge"
+														        Margin="4,0,0,0"
+														        VerticalAlignment="Center"
 														        IsVisible="{Binding IsReadOnly}">
 															<TextBlock Classes="caption"
 															           Text="{DynamicResource String.Property.ReadOnlyBadge}" />
 														</Border>
-													</StackPanel>
+													</Grid>
 												</DataTemplate>
 											</DataGridTemplateColumn.CellTemplate>
 										</DataGridTemplateColumn>

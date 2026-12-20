@@ -13,6 +13,7 @@ namespace Tunar.ViewModels;
 /// <summary>
 /// Single authoritative workspace state and R3 signal bus shared across ViewModels
 /// </summary>
+// FIXME: 该类型已膨胀为上帝对象. 需要按照功能分层.
 public sealed class TuningWorkspaceService : IDisposable
 {
 	static readonly CompositeFormat WaveformTitleFormat =
@@ -92,6 +93,9 @@ public sealed class TuningWorkspaceService : IDisposable
 
 	public ImmutableDictionary<string, string> InstanceTemplateBindingsSnapshot
 	{ get; private set; } = [];
+
+	public ImmutableDictionary<string, string> PropertyAliasesSnapshot { get; private set; }
+		= [];
 
 	public ImmutableArray<EnumMappingRule> EnumRulesSnapshot { get; private set; } = [];
 
@@ -187,6 +191,34 @@ public sealed class TuningWorkspaceService : IDisposable
 		mappingsChanged.OnNext(Unit.Default);
 	}
 
+	public void SetPropertyAlias(string instanceName, string propertyName, string? alias)
+	{
+		string key = $"{instanceName}.{propertyName}";
+		string trimmed = alias?.Trim() ?? string.Empty;
+		if (string.IsNullOrEmpty(trimmed)
+			|| string.Equals(trimmed, propertyName, StringComparison.Ordinal))
+		{
+			if (!PropertyAliasesSnapshot.ContainsKey(key))
+			{
+				return;
+			}
+
+			PropertyAliasesSnapshot = PropertyAliasesSnapshot.Remove(key);
+		}
+		else
+		{
+			if (PropertyAliasesSnapshot.TryGetValue(key, out string? existing)
+				&& string.Equals(existing, trimmed, StringComparison.Ordinal))
+			{
+				return;
+			}
+
+			PropertyAliasesSnapshot = PropertyAliasesSnapshot.SetItem(key, trimmed);
+		}
+
+		mappingsChanged.OnNext(Unit.Default);
+	}
+
 	public void UpsertTemplate(InstanceTemplate template)
 	{
 		templates = templates.SetItem(template.TemplateName, template);
@@ -226,7 +258,8 @@ public sealed class TuningWorkspaceService : IDisposable
 		ImmutableArray<InstanceTemplate> nextTemplates,
 		ImmutableDictionary<string, string> nextAliases,
 		ImmutableDictionary<string, string> nextBindings,
-		ImmutableArray<EnumMappingRule> nextEnumRules)
+		ImmutableArray<EnumMappingRule> nextEnumRules,
+		ImmutableDictionary<string, string> nextPropertyAliases)
 	{
 		var builder = ImmutableDictionary.CreateBuilder<string, InstanceTemplate>();
 		foreach (var template in nextTemplates)
@@ -238,6 +271,7 @@ public sealed class TuningWorkspaceService : IDisposable
 		InstanceAliasesSnapshot = nextAliases;
 		InstanceTemplateBindingsSnapshot = nextBindings;
 		EnumRulesSnapshot = nextEnumRules;
+		PropertyAliasesSnapshot = nextPropertyAliases;
 		mappingsChanged.OnNext(Unit.Default);
 	}
 
@@ -259,6 +293,25 @@ public sealed class TuningWorkspaceService : IDisposable
 		return !string.IsNullOrWhiteSpace(template?.InstanceAlias)
 			? template.InstanceAlias
 			: instanceName;
+	}
+
+	public string GetPropertyAlias(string instanceName, string propertyName)
+	{
+		string key = $"{instanceName}.{propertyName}";
+		if (PropertyAliasesSnapshot.TryGetValue(key, out string? alias)
+			&& !string.IsNullOrWhiteSpace(alias))
+		{
+			return alias;
+		}
+
+		string? templateAlias = GetPropertyMapping(instanceName, propertyName)?.Alias;
+		return !string.IsNullOrWhiteSpace(templateAlias) ? templateAlias : string.Empty;
+	}
+
+	public string GetPropertyDisplayName(string instanceName, string propertyName)
+	{
+		string alias = GetPropertyAlias(instanceName, propertyName);
+		return !string.IsNullOrEmpty(alias) ? alias : propertyName;
 	}
 
 	public PropertyMapping? GetPropertyMapping(string instanceName, string propertyName)

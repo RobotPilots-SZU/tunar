@@ -235,7 +235,8 @@ public sealed class MainViewModel : IMainViewModel
 				Templates: workspace.TemplatesSnapshot,
 				InstanceAliases: workspace.InstanceAliasesSnapshot,
 				InstanceTemplateBindings: workspace.InstanceTemplateBindingsSnapshot,
-				EnumRules: workspace.EnumRulesSnapshot);
+				EnumRules: workspace.EnumRulesSnapshot,
+				PropertyAliases: workspace.PropertyAliasesSnapshot);
 			await presetService
 				.SaveAsync(filePath, preset, cancellationToken)
 				.ConfigureAwait(false);
@@ -272,7 +273,8 @@ public sealed class MainViewModel : IMainViewModel
 				preset.Templates,
 				preset.InstanceAliases,
 				preset.InstanceTemplateBindings,
-				preset.EnumRules);
+				preset.EnumRules,
+				preset.PropertyAliases);
 			workspace.ReplaceWaveformWindows(preset.WaveformWindows);
 
 			var byName = knownPropertyItems

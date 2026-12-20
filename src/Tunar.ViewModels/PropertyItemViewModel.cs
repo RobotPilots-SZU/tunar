@@ -81,11 +81,54 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 			.SubscribeAwait(async (_, ct) => await ApplyStreamAsync(ct), AwaitOperation.Drop)
 			.AddTo(disposables);
 
-		_ = workspace.MappingsChanged
-			.Where(_ => LastValue.HasValue)
-			.Subscribe(_ => currentValueStream.OnNext(
-				PropertyValueParser.Format(LastValue!.Value, CurrentEnumLabels)))
+		AliasText = new BindableReactiveProperty<string>(
+			workspace.GetPropertyDisplayName(InstanceName, Name))
 			.AddTo(disposables);
+
+		{
+			bool hasPendingAliasEdit = false;
+			bool syncingAliasFromWorkspace = false;
+
+			_ = AliasText
+				.Skip(1)
+				.Where(_ => !syncingAliasFromWorkspace)
+				.Do(_ => hasPendingAliasEdit = true)
+				.Debounce(TimeSpan.FromMilliseconds(300))
+				.Subscribe(text =>
+				{
+					hasPendingAliasEdit = false;
+					workspace.SetPropertyAlias(InstanceName, Name, text);
+				})
+				.AddTo(disposables);
+
+			_ = workspace.MappingsChanged
+				.Subscribe(_ =>
+				{
+					if (!hasPendingAliasEdit)
+					{
+						string displayName = workspace.GetPropertyDisplayName(InstanceName, Name);
+						if (!string.Equals(AliasText.Value, displayName, StringComparison.Ordinal))
+						{
+							syncingAliasFromWorkspace = true;
+							try
+							{
+								AliasText.Value = displayName;
+							}
+							finally
+							{
+								syncingAliasFromWorkspace = false;
+							}
+						}
+					}
+
+					if (LastValue.HasValue)
+					{
+						currentValueStream.OnNext(
+							PropertyValueParser.Format(LastValue.Value, CurrentEnumLabels));
+					}
+				})
+				.AddTo(disposables);
+		}
 
 		_ = workspace.StreamRemovedFromWindow
 			.Where(streamId => ActiveStreamId == streamId)
@@ -104,6 +147,7 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 	public string InstanceName { get; }
 	public string Name { get; }
 	public IReadOnlyBindableReactiveProperty<string> DisplayName { get; }
+	public BindableReactiveProperty<string> AliasText { get; }
 	public PropertyType Type { get; }
 	public bool IsReadOnly { get; }
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> EnumOptions { get; }
@@ -154,10 +198,7 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 	public void Dispose() => disposables.Dispose();
 
 	string ResolveDisplayName()
-	{
-		string? alias = workspace.GetPropertyMapping(InstanceName, Name)?.Alias;
-		return !string.IsNullOrWhiteSpace(alias) ? alias : Name;
-	}
+		=> workspace.GetPropertyDisplayName(InstanceName, Name);
 
 	ImmutableArray<string> ResolveEnumOptions()
 	{

@@ -348,6 +348,19 @@ public sealed class ViewModelsTests
 		// Clearing explicit alias falls back to template InstanceAlias
 		workspace.SetInstanceAlias("wave", null);
 		Assert.Equal("Signal Gen", instanceVm.DisplayName.Value);
+
+		// Inline AliasText debounces and overrides template property alias
+		freqItem.AliasText.Value = "Output Hz";
+		await WaitUntilAsync(
+			() => workspace.PropertyAliasesSnapshot.TryGetValue("wave.freq", out string? a)
+				&& a == "Output Hz");
+		Assert.Equal("Output Hz", freqItem.DisplayName.Value);
+
+		// Clearing AliasText removes override and falls back to template alias
+		freqItem.AliasText.Value = string.Empty;
+		await WaitUntilAsync(
+			() => !workspace.PropertyAliasesSnapshot.ContainsKey("wave.freq"));
+		Assert.Equal("Frequency", freqItem.DisplayName.Value);
 	}
 
 	[Fact]
@@ -590,7 +603,8 @@ public sealed class ViewModelsTests
 				Templates: [],
 				InstanceAliases: [],
 				InstanceTemplateBindings: [],
-				EnumRules: []));
+				EnumRules: [],
+				PropertyAliases: []));
 	}
 
 	sealed class FakeCsvExportService : ICsvExportService

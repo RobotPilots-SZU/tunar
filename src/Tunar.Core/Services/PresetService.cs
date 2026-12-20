@@ -28,7 +28,8 @@ public sealed record TunarPreset(
 	ImmutableArray<InstanceTemplate> Templates,
 	ImmutableDictionary<string, string> InstanceAliases,
 	ImmutableDictionary<string, string> InstanceTemplateBindings,
-	ImmutableArray<EnumMappingRule> EnumRules);
+	ImmutableArray<EnumMappingRule> EnumRules,
+	ImmutableDictionary<string, string> PropertyAliases);
 
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(TunarPreset))]
