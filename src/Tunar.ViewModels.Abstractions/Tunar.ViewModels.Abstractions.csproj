@@ -1,8 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <RootNamespace>Tunar.ViewModels.Abstractions</RootNamespace>
-  </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\Tunar.Core\Tunar.Core.csproj" />
-  </ItemGroup>
+	<PropertyGroup>
+		<RootNamespace>Tunar.ViewModels.Abstractions</RootNamespace>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="R3" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Tunar.Models\Tunar.Models.csproj" />
+		<ProjectReference Include="..\Tunar.Core\Tunar.Core.csproj" />
+	</ItemGroup>
 </Project>

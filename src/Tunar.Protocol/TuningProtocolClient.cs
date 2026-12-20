@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 
 using Google.Protobuf;
 
@@ -96,7 +97,7 @@ public sealed class TuningProtocolClient : ITuningProtocolClient
 			hello.MaxFramePayloadBytes);
 	}
 
-	public async Task<IReadOnlyList<InstanceDescriptor>> DiscoverAllAsync(
+	public async Task<ImmutableArray<InstanceDescriptor>> DiscoverAllAsync(
 		CancellationToken cancellationToken = default)
 	{
 		var instances = new List<(uint Id, string Name, uint PropCount)>();
@@ -129,14 +130,14 @@ public sealed class TuningProtocolClient : ITuningProtocolClient
 			offset += (uint)page.Instances.Count;
 		}
 
-		var result = new List<InstanceDescriptor>(instances.Count);
+		var builder = ImmutableArray.CreateBuilder<InstanceDescriptor>(instances.Count);
 		foreach (var (id, name, propCount) in instances)
 		{
 			var props = await DiscoverPropertiesAsync(id, cancellationToken).ConfigureAwait(false);
-			result.Add(new InstanceDescriptor(id, name, propCount, props));
+			builder.Add(new InstanceDescriptor(id, name, propCount, props));
 		}
 
-		return result;
+		return builder.MoveToImmutable();
 	}
 
 	public async Task<(PropertyType Type, PropertyValue Value)> GetPropertyAsync(
@@ -227,7 +228,7 @@ public sealed class TuningProtocolClient : ITuningProtocolClient
 	public async Task<StreamTableSnapshot> ListStreamsAsync(
 		CancellationToken cancellationToken = default)
 	{
-		var items = new List<StreamConfig>();
+		var builder = ImmutableArray.CreateBuilder<StreamConfig>();
 		bool streamingEnabled = false;
 		uint offset = 0;
 		uint total = uint.MaxValue;
@@ -253,13 +254,13 @@ public sealed class TuningProtocolClient : ITuningProtocolClient
 
 			foreach (var item in page.Streams)
 			{
-				items.Add(ProtoMapper.ToDomain(item));
+				builder.Add(ProtoMapper.ToDomain(item));
 			}
 
 			offset += (uint)page.Streams.Count;
 		}
 
-		return new StreamTableSnapshot(streamingEnabled, items);
+		return new StreamTableSnapshot(streamingEnabled, builder.ToImmutable());
 	}
 
 	public async ValueTask DisposeAsync()
@@ -269,11 +270,11 @@ public sealed class TuningProtocolClient : ITuningProtocolClient
 		await transport.DisposeAsync().ConfigureAwait(false);
 	}
 
-	async Task<IReadOnlyList<PropertyDescriptor>> DiscoverPropertiesAsync(
+	async Task<ImmutableArray<PropertyDescriptor>> DiscoverPropertiesAsync(
 		uint instanceId,
 		CancellationToken cancellationToken)
 	{
-		var props = new List<PropertyDescriptor>();
+		var builder = ImmutableArray.CreateBuilder<PropertyDescriptor>();
 		uint offset = 0;
 		uint total = uint.MaxValue;
 
@@ -302,7 +303,7 @@ public sealed class TuningProtocolClient : ITuningProtocolClient
 
 			foreach (var item in page.Properties)
 			{
-				props.Add(new PropertyDescriptor(
+				builder.Add(new PropertyDescriptor(
 					item.PropertyId,
 					item.Name,
 					ProtoMapper.ToDomain(item.Type),
@@ -312,7 +313,7 @@ public sealed class TuningProtocolClient : ITuningProtocolClient
 			offset += (uint)page.Properties.Count;
 		}
 
-		return props;
+		return builder.ToImmutable();
 	}
 
 	async Task<Pb.TuningResponse> SendRequestAsync(

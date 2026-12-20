@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 
 using R3;
 
@@ -47,7 +48,7 @@ public sealed class TuningService : ITuningService
 		CancellationToken cancellationToken = default)
 		=> client.HelloAsync(clientProtocolVersion, cancellationToken);
 
-	public Task<IReadOnlyList<InstanceDescriptor>> DiscoverAllAsync(
+	public Task<ImmutableArray<InstanceDescriptor>> DiscoverAllAsync(
 		CancellationToken cancellationToken = default)
 		=> client.DiscoverAllAsync(cancellationToken);
 

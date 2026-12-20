@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 using R3;
 
 using Tunar.Core.Services;
@@ -24,7 +26,7 @@ public sealed class TuningServiceTests
 		var instances = await service.DiscoverAllAsync();
 		_ = Assert.Single(instances);
 		Assert.Equal("wave", instances[0].Name);
-		Assert.Equal(2, instances[0].Properties.Count);
+		Assert.Equal(2, instances[0].Properties.Length);
 
 		var target = new PropertyRef(0, 0);
 		await service.SetPropertyAsync(target, 3.5f);
@@ -145,9 +147,9 @@ public sealed class TuningServiceTests
 			CancellationToken cancellationToken = default)
 			=> Task.FromResult(new DeviceCapabilities(1, 1, 16, 2, 256));
 
-		public Task<IReadOnlyList<InstanceDescriptor>> DiscoverAllAsync(
+		public Task<ImmutableArray<InstanceDescriptor>> DiscoverAllAsync(
 			CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<InstanceDescriptor>>([
+			=> Task.FromResult<ImmutableArray<InstanceDescriptor>>([
 				new InstanceDescriptor(0, "wave", 2, [
 					new PropertyDescriptor(0, "freq", PropertyType.F32, false),
 					new PropertyDescriptor(1, "out", PropertyType.F32, true),

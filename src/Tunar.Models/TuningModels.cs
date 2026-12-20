@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 
 namespace Tunar.Models;
@@ -80,7 +81,7 @@ public sealed record InstanceDescriptor(
 	uint InstanceId,
 	string Name,
 	uint PropertyCount,
-	IReadOnlyList<PropertyDescriptor> Properties);
+	ImmutableArray<PropertyDescriptor> Properties);
 
 public sealed record DeviceCapabilities(
 	uint ProtocolVersion,
@@ -97,7 +98,7 @@ public sealed record StreamConfig(
 
 public sealed record StreamTableSnapshot(
 	bool StreamingEnabled,
-	IReadOnlyList<StreamConfig> Streams);
+	ImmutableArray<StreamConfig> Streams);
 
 public readonly record struct StreamSample(
 	uint StreamId,

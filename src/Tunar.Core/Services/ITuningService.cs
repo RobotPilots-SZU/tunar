@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 using R3;
 
 using Tunar.Models;
@@ -17,7 +19,7 @@ public interface ITuningService : IAsyncDisposable
 		uint clientProtocolVersion = 1,
 		CancellationToken cancellationToken = default);
 
-	Task<IReadOnlyList<InstanceDescriptor>> DiscoverAllAsync(
+	Task<ImmutableArray<InstanceDescriptor>> DiscoverAllAsync(
 		CancellationToken cancellationToken = default);
 
 	Task<(PropertyType Type, PropertyValue Value)> GetPropertyAsync(

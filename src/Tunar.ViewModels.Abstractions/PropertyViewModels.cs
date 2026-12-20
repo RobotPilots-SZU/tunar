@@ -1,0 +1,29 @@
+using System.Collections.Immutable;
+
+using R3;
+
+using Tunar.Models;
+
+namespace Tunar.ViewModels.Abstractions;
+
+public interface IPropertyItemViewModel
+{
+	PropertyRef Target { get; }
+	string InstanceName { get; }
+	string Name { get; }
+	PropertyType Type { get; }
+	bool IsReadOnly { get; }
+	IReadOnlyBindableReactiveProperty<string> CurrentValueText { get; }
+	BindableReactiveProperty<string> EditValueText { get; }
+	BindableReactiveProperty<bool> IsSubscribed { get; }
+	BindableReactiveProperty<uint> PeriodMs { get; }
+	IReadOnlyBindableReactiveProperty<string?> ErrorMessage { get; }
+	ReactiveCommand<Unit> ReadCommand { get; }
+	ReactiveCommand<Unit> WriteCommand { get; }
+	ReactiveCommand<Unit> ApplyStreamCommand { get; }
+}
+
+public sealed record InstanceViewModel(
+	uint InstanceId,
+	string Name,
+	ImmutableArray<IPropertyItemViewModel> Properties);
