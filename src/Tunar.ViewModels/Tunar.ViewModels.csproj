@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Tunar.ViewModels</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Tunar.Core\Tunar.Core.csproj" />
+    <ProjectReference Include="..\Tunar.ViewModels.Abstractions\Tunar.ViewModels.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

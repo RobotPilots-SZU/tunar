@@ -1,0 +1,12 @@
+bin/
+obj/
+out/
+result
+result-*
+.vs/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+.DS_Store
+.direnv/

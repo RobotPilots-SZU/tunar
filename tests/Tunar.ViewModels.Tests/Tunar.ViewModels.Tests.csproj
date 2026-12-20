@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>Tunar.ViewModels.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tunar.Core\Tunar.Core.csproj" />
+    <ProjectReference Include="..\..\src\Tunar.ViewModels\Tunar.ViewModels.csproj" />
+  </ItemGroup>
+</Project>
