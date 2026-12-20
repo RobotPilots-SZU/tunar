@@ -57,19 +57,21 @@ public sealed class ViewModelsTests
 	}
 
 	[Fact]
-	public async Task MainViewModelInitialUndoRedoStateAndShareBehavior()
+	public async Task MainViewModelDispatchesPropertyAndWaveformWindowsWithStreamRouting()
 	{
 		var service = new FakeTuningService();
 		var presets = new FakePresetService();
 		var csv = new FakeCsvExportService();
 		var history = new PropertyEditHistory();
+		using var workspace = new TuningWorkspaceService();
 		using var connection = new ConnectionViewModel(service);
-		using var vm = new MainViewModel(service, presets, csv, history, connection);
-
-		Assert.False(vm.CanUndo.Value);
-		Assert.False(vm.CanRedo.Value);
-		Assert.False(vm.UndoCommand.CanExecute());
-		Assert.False(vm.RedoCommand.CanExecute());
+		using var vm = new MainViewModel(
+			service,
+			presets,
+			workspace,
+			connection,
+			() => new PropertyWindowViewModel(service, history, workspace),
+			() => new WaveformWindowViewModel(service, csv, workspace));
 
 		// Multiple subscribers to WaveformWindowRequested must share the single window instance
 		var receivedA = new List<IWaveformWindowViewModel>();
@@ -77,20 +79,33 @@ public sealed class ViewModelsTests
 		using var subA = vm.WaveformWindowRequested.Subscribe(receivedA.Add);
 		using var subB = vm.WaveformWindowRequested.Subscribe(receivedB.Add);
 
-		vm.OpenWaveformWindowCommand.Execute(Unit.Default);
+		vm.CreateWaveformWindowCommand.Execute(Unit.Default);
+		vm.CreateWaveformWindowCommand.Execute(Unit.Default);
 
-		_ = Assert.Single(receivedA);
-		_ = Assert.Single(receivedB);
+		Assert.Equal(2, receivedA.Count);
+		Assert.Equal(2, receivedB.Count);
 		Assert.Same(receivedA[0], receivedB[0]);
-		receivedA[0].Dispose();
+		Assert.NotEqual(receivedA[0].WindowId, receivedA[1].WindowId);
+		Assert.Equal(2, vm.WaveformWindows.Value.Length);
 
-		// Discover populates Instances and IsStreamingEnabled through shared discoverResults
-		vm.DiscoverCommand.Execute(Unit.Default);
-		await WaitUntilAsync(() => vm.Instances.Value.Length == 1);
+		// Open PropertyWindow and verify initial Undo/Redo state
+		IPropertyWindowViewModel? propertyVm = null;
+		using var subProp = vm.PropertyWindowRequested.Subscribe(p => propertyVm = p);
+		vm.OpenPropertyWindowCommand.Execute(Unit.Default);
+		Assert.NotNull(propertyVm);
+
+		Assert.False(propertyVm.CanUndo.Value);
+		Assert.False(propertyVm.CanRedo.Value);
+		Assert.False(propertyVm.UndoCommand.CanExecute());
+		Assert.False(propertyVm.RedoCommand.CanExecute());
+
+		// Discover populates Instances and IsStreamingEnabled on MainViewModel
+		propertyVm.DiscoverCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => propertyVm.Instances.Value.Length == 1);
 
 		Assert.True(vm.IsStreamingEnabled.Value);
-		var freqItem = vm.Instances.Value[0].Properties[0];
-		var outItem = vm.Instances.Value[0].Properties[1];
+		var freqItem = propertyVm.Instances.Value[0].Properties[0];
+		var outItem = propertyVm.Instances.Value[0].Properties[1];
 		Assert.False(freqItem.IsReadOnly);
 		Assert.True(outItem.IsReadOnly);
 		Assert.True(freqItem.WriteCommand.CanExecute());
@@ -104,19 +119,37 @@ public sealed class ViewModelsTests
 		freqItem.WriteCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => freqItem.CurrentValueText.Value == "4.5");
 
-		Assert.True(vm.CanUndo.Value);
-		Assert.True(vm.UndoCommand.CanExecute());
-		Assert.False(vm.CanRedo.Value);
+		Assert.True(propertyVm.CanUndo.Value);
+		Assert.True(propertyVm.UndoCommand.CanExecute());
+		Assert.False(propertyVm.CanRedo.Value);
 
-		vm.UndoCommand.Execute(Unit.Default);
+		propertyVm.UndoCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => freqItem.CurrentValueText.Value == "1");
 
-		Assert.False(vm.CanUndo.Value);
-		Assert.True(vm.CanRedo.Value);
-		Assert.True(vm.RedoCommand.CanExecute());
+		Assert.False(propertyVm.CanUndo.Value);
+		Assert.True(propertyVm.CanRedo.Value);
+		Assert.True(propertyVm.RedoCommand.CanExecute());
 
-		vm.RedoCommand.Execute(Unit.Default);
+		propertyVm.RedoCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => freqItem.CurrentValueText.Value == "4.5");
+
+		// Assign outItem stream specifically to the second waveform window
+		string targetWindowId = receivedA[1].WindowId;
+		outItem.IsSubscribed.Value = true;
+		outItem.PeriodMs.Value = 20;
+		outItem.AssignedWaveformWindowId.Value = targetWindowId;
+		outItem.ApplyStreamCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => receivedA[1].Series.Value.Length == 1);
+
+		Assert.Empty(receivedA[0].Series.Value);
+		Assert.Equal(receivedA[1].Series.Value[0].StreamId, vm.WaveformWindows.Value[1].StreamIds[0]);
+
+		// Removing series from waveform window updates config mapping and clears property assignment
+		receivedA[1].Series.Value[0].RemoveCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => receivedA[1].Series.Value.IsEmpty);
+		Assert.Empty(vm.WaveformWindows.Value[1].StreamIds);
+		Assert.False(outItem.IsSubscribed.Value);
+		Assert.Null(outItem.AssignedWaveformWindowId.Value);
 	}
 
 	[Fact]
@@ -126,11 +159,23 @@ public sealed class ViewModelsTests
 		var presets = new FakePresetService();
 		var csv = new FakeCsvExportService();
 		var history = new PropertyEditHistory();
+		using var workspace = new TuningWorkspaceService();
 		using var connection = new ConnectionViewModel(service);
-		using var vm = new MainViewModel(service, presets, csv, history, connection);
+		using var vm = new MainViewModel(
+			service,
+			presets,
+			workspace,
+			connection,
+			() => new PropertyWindowViewModel(service, history, workspace),
+			() => new WaveformWindowViewModel(service, csv, workspace));
 
-		vm.DiscoverCommand.Execute(Unit.Default);
-		await WaitUntilAsync(() => vm.Instances.Value.Length == 1);
+		IPropertyWindowViewModel? propertyVm = null;
+		using var subProp = vm.PropertyWindowRequested.Subscribe(p => propertyVm = p);
+		vm.OpenPropertyWindowCommand.Execute(Unit.Default);
+		Assert.NotNull(propertyVm);
+
+		propertyVm.DiscoverCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => propertyVm.Instances.Value.Length == 1);
 		Assert.True(vm.IsStreamingEnabled.Value);
 
 		vm.ToggleStreamingCommand.Execute(Unit.Default);
@@ -147,8 +192,10 @@ public sealed class ViewModelsTests
 	{
 		var service = new FakeTuningService();
 		var csv = new FakeCsvExportService();
+		using var workspace = new TuningWorkspaceService();
 		var config = new StreamConfig(1, new PropertyRef(0, 1), 10, true);
-		using var vm = new WaveformWindowViewModel("Test", service, csv, [(config, "wave.out")]);
+		using var vm = new WaveformWindowViewModel(service, csv, workspace)
+			.Initialize(new WaveformWindowConfig("waveform-test", "Test", [1]), [(config, "wave.out")]);
 
 		var emitted = new List<StreamSample>();
 		int clearCount = 0;

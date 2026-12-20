@@ -54,4 +54,34 @@
 	<data name="PresetLoaded" xml:space="preserve">
 		<value>Loaded preset from {0}</value>
 	</data>
+	<data name="AppTitleDesign" xml:space="preserve">
+		<value>Tunar (Design)</value>
+	</data>
+	<data name="PropertyWindowTitleDesign" xml:space="preserve">
+		<value>Properties (Design)</value>
+	</data>
+	<data name="WaveformWindowTitleFormat" xml:space="preserve">
+		<value>Waveform {0}</value>
+	</data>
+	<data name="SavePresetTitle" xml:space="preserve">
+		<value>Save Preset</value>
+	</data>
+	<data name="LoadPresetTitle" xml:space="preserve">
+		<value>Load Preset</value>
+	</data>
+	<data name="DefaultPresetName" xml:space="preserve">
+		<value>preset.json</value>
+	</data>
+	<data name="JsonFileType" xml:space="preserve">
+		<value>JSON Preset</value>
+	</data>
+	<data name="ExportCsvTitle" xml:space="preserve">
+		<value>Export Waveform CSV</value>
+	</data>
+	<data name="DefaultCsvName" xml:space="preserve">
+		<value>waveform.csv</value>
+	</data>
+	<data name="CsvFileType" xml:space="preserve">
+		<value>CSV File</value>
+	</data>
 </root>

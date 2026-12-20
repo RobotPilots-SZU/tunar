@@ -112,6 +112,11 @@ public readonly record struct StreamStats(
 	uint DroppedCount,
 	double EstimatedHz);
 
+public sealed record WaveformWindowConfig(
+	string Id,
+	string Title,
+	ImmutableArray<uint> StreamIds);
+
 public sealed class TuningProtocolException(TuningStatusCode statusCode, string message)
 	: Exception(message)
 {

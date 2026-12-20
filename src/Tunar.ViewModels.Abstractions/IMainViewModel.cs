@@ -2,22 +2,23 @@ using System.Collections.Immutable;
 
 using R3;
 
+using Tunar.Models;
+
 namespace Tunar.ViewModels.Abstractions;
 
 public interface IMainViewModel : IDisposable
 {
 	IConnectionViewModel Connection { get; }
-	IReadOnlyBindableReactiveProperty<ImmutableArray<InstanceViewModel>> Instances { get; }
 	IReadOnlyBindableReactiveProperty<bool> IsStreamingEnabled { get; }
-	IReadOnlyBindableReactiveProperty<bool> CanUndo { get; }
-	IReadOnlyBindableReactiveProperty<bool> CanRedo { get; }
 	IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
-	ReactiveCommand<Unit> DiscoverCommand { get; }
+	IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>> WaveformWindows { get; }
 	ReactiveCommand<Unit> ToggleStreamingCommand { get; }
-	ReactiveCommand<Unit> UndoCommand { get; }
-	ReactiveCommand<Unit> RedoCommand { get; }
 	ReactiveCommand<string> SavePresetCommand { get; }
 	ReactiveCommand<string> LoadPresetCommand { get; }
-	ReactiveCommand<Unit> OpenWaveformWindowCommand { get; }
+	ReactiveCommand<Unit> OpenPropertyWindowCommand { get; }
+	ReactiveCommand<Unit> CreateWaveformWindowCommand { get; }
+	ReactiveCommand<string> OpenWaveformWindowCommand { get; }
+	ReactiveCommand<string> RemoveWaveformWindowCommand { get; }
+	Observable<IPropertyWindowViewModel> PropertyWindowRequested { get; }
 	Observable<IWaveformWindowViewModel> WaveformWindowRequested { get; }
 }

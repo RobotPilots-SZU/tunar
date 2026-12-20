@@ -27,8 +27,11 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 	uint seq;
 	uint elapsedMs;
 
-	public DesignWaveformWindowViewModel(string title = "Waveform")
+	public DesignWaveformWindowViewModel(
+		string title = "Waveform",
+		string windowId = "design-waveform-1")
 	{
+		WindowId = windowId;
 		Title = title;
 		seriesItems =
 		[
@@ -82,6 +85,8 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 			.Subscribe(_ => EmitSamples())
 			.AddTo(ref disposables);
 	}
+
+	public string WindowId { get; }
 
 	public string Title { get; }
 

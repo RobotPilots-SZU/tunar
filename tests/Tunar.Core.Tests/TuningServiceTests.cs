@@ -101,13 +101,18 @@ public sealed class TuningServiceTests
 				"127.0.0.1",
 				1902,
 				[new PresetStreamEntry(0, "wave", "out", 5, true)],
-				[new PresetPropertyEntry("wave", "amp", PropertyType.F32, "2.5")]);
+				[new PresetPropertyEntry("wave", "amp", PropertyType.F32, "2.5")],
+				[new WaveformWindowConfig("waveform-1", "Waveform 1", [0])]);
 			await presetService.SaveAsync(presetPath, preset);
 			var loaded = await presetService.LoadAsync(presetPath);
 			Assert.Equal(preset.Host, loaded.Host);
 			Assert.Equal(preset.Port, loaded.Port);
 			_ = Assert.Single(loaded.Streams);
 			_ = Assert.Single(loaded.Properties);
+			Assert.NotNull(loaded.WaveformWindows);
+			var window = Assert.Single(loaded.WaveformWindows);
+			Assert.Equal("waveform-1", window.Id);
+			Assert.Equal<uint>([0u], window.StreamIds);
 		}
 		finally
 		{

@@ -18,20 +18,34 @@
 	<x:String x:Key="String.Toolbar.SavePreset">Save Preset</x:String>
 	<x:String x:Key="String.Toolbar.LoadPreset">Load Preset</x:String>
 	<x:String x:Key="String.Toolbar.OpenWaveform">Waveform Window</x:String>
+	<x:String x:Key="String.Toolbar.OpenProperty">Property Window</x:String>
+	<x:String x:Key="String.Toolbar.NewWaveform">New Waveform</x:String>
 	<x:String x:Key="String.Toolbar.StreamingLabel">Streaming</x:String>
 
+	<x:String x:Key="String.Main.WaveformWindowsHeader">Waveform Windows</x:String>
+	<x:String x:Key="String.Main.OpenWindow">Open</x:String>
+	<x:String x:Key="String.Main.RemoveWindow">Remove</x:String>
+	<x:String x:Key="String.Main.StreamCountLabel">Streams:</x:String>
+	<x:String x:Key="String.Main.CapabilitiesHeader">Device</x:String>
+	<x:String x:Key="String.Main.MaxStreamsLabel">Max Streams:</x:String>
+	<x:String x:Key="String.Main.MinPeriodLabel">Min Period (ms):</x:String>
+
+	<x:String x:Key="String.Property.Title">Properties</x:String>
+	<x:String x:Key="String.Property.TitleDesign">Properties (Design)</x:String>
 	<x:String x:Key="String.Property.Header.Name">Property</x:String>
 	<x:String x:Key="String.Property.Header.Type">Type</x:String>
 	<x:String x:Key="String.Property.Header.Current">Current</x:String>
 	<x:String x:Key="String.Property.Header.Edit">Value</x:String>
 	<x:String x:Key="String.Property.Header.Actions">Actions</x:String>
-	<x:String x:Key="String.Property.Header.Stream">Stream</x:String>
+	<x:String x:Key="String.Property.Header.Stream">Watch</x:String>
 	<x:String x:Key="String.Property.Header.PeriodMs">Period (ms)</x:String>
+	<x:String x:Key="String.Property.Header.Window">Waveform</x:String>
 	<x:String x:Key="String.Property.Read">Read</x:String>
 	<x:String x:Key="String.Property.Write">Write</x:String>
 	<x:String x:Key="String.Property.ApplyStream">Apply</x:String>
 	<x:String x:Key="String.Property.ReadOnlyBadge">RO</x:String>
 	<x:String x:Key="String.Property.PeriodTooltip">Sampling period in milliseconds</x:String>
+	<x:String x:Key="String.Property.WindowTooltip">Target waveform window id</x:String>
 
 	<x:String x:Key="String.Status.Ready">Ready</x:String>
 	<x:String x:Key="String.Status.Connected">Connected</x:String>

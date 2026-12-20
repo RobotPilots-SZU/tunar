@@ -77,8 +77,8 @@ flowchart TB
    - `IPresetService` & 撤销重做栈：基于 `System.Text.Json` Source Generator（AOT 安全）实现预设导入导出与属性修改 Undo/Redo。
 
 3. **`Tunar.ViewModels.Abstractions`**（并行开发的稳定契约）
-   - 定义 `IConnectionViewModel`、`IPropertyItemViewModel`、`IInstanceViewModel`、`IMainViewModel`、`IWaveformWindowViewModel`。
-   - 仅暴露 `R3` 的 `BindableReactiveProperty<T>`、`ReadOnlyBindableReactiveProperty<T>`、`ReactiveCommand<T>` 与只读集合接口。
+   - 定义 `IConnectionViewModel`、`IPropertyItemViewModel`、`InstanceViewModel`、`IMainViewModel`、`IPropertyWindowViewModel`、`IWaveformWindowViewModel`。
+   - 仅暴露 `R3` 的 `BindableReactiveProperty<T>`、`IReadOnlyBindableReactiveProperty<T>`、`ReactiveCommand<T>` 与 `ImmutableArray<T>`。
 
 4. **`Tunar.ViewModels`（并行轨道 A）**
    - 真实 ViewModel 实现与 Jab `[ServiceProviderModule]` 注册模块。
@@ -90,7 +90,10 @@ flowchart TB
      - **全部颜色、主题、文本资源化**；
      - 所有 XAML 强制 `x:DataType` 指向 `Tunar.ViewModels.Abstractions` 接口（Compiled Bindings）；
      - 入口通过 Jab `[ServiceProvider]` 生成零反射 DI 容器（支持 `--design` 启动参数切换设计时 ViewModel）；
-     - 多窗口架构：主窗口（连接、实例/属性树、读写、预设与撤销重做）+ 可打开多个独立 `WaveformWindow`（薄封装 `ScottPlot.Avalonia` `AvaPlot`，订阅 `R3` 数据流按帧率批量刷新）。
+     - **三类窗口职责拆分**：
+       - **`MainWindow`**（控制台 / 调度入口）：连接/断开与设备能力显示、全局上报总开关、预设导入/导出（含 `WaveformWindowConfig` 列表），呼出 `PropertyWindow` 与新建/聚焦/移除多个 `WaveformWindow`。
+       - **`PropertyWindow`**（低频遍历与监视配置）：`Discover` 遍历实例与属性（`DataGrid`）、单次 `Read`/`Write` + Undo/Redo、勾选参与上报的字段、配置各自 `period_ms` 及目标 `WaveformWindow`。
+       - **`WaveformWindow`**（可多开，配置驱动）：由 `WaveformWindowConfig(Id, Title, StreamIds)` 唯一标识，只订阅和渲染归属自身的通路数据（薄封装 `ScottPlot.Avalonia` `AvaPlot`），支持单路统计、暂停/清空/录制/CSV 导出，交给操作系统窗口管理器平铺显示。
 
 ---
 

@@ -12,31 +12,39 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 {
 	readonly ITuningService tuningService;
 	readonly ICsvExportService csvExportService;
+	readonly TuningWorkspaceService workspace;
 	readonly CompositeDisposable disposables = [];
 	readonly Lock sync = new();
 	readonly HashSet<uint> activeStreamIds = [];
 	readonly Dictionary<uint, string> streamLabels = [];
 	readonly List<StreamSample> recordedSamples = [];
-	readonly BindableReactiveProperty<ImmutableArray<IWaveformSeriesViewModel>> series =
-		new([]);
-	readonly BindableReactiveProperty<int> recordedSampleCount = new(0);
+	readonly Subject<ImmutableArray<IWaveformSeriesViewModel>> seriesStream = new();
+	readonly Subject<int> recordedSampleCountStream = new();
 	readonly Subject<StreamSample> samples = new();
 	readonly Subject<Unit> cleared = new();
+	bool initialized;
 
 	public WaveformWindowViewModel(
-		string title,
 		ITuningService tuningService,
 		ICsvExportService csvExportService,
-		IEnumerable<(StreamConfig Config, string Label)>? initialSeries = null)
+		TuningWorkspaceService workspace)
 	{
-		Title = title;
 		this.tuningService = tuningService;
 		this.csvExportService = csvExportService;
+		this.workspace = workspace;
 
-		_ = series.AddTo(disposables);
-		_ = recordedSampleCount.AddTo(disposables);
+		_ = seriesStream.AddTo(disposables);
+		_ = recordedSampleCountStream.AddTo(disposables);
 		_ = samples.AddTo(disposables);
 		_ = cleared.AddTo(disposables);
+
+		Series = seriesStream
+			.ToReadOnlyBindableReactiveProperty([])
+			.AddTo(disposables);
+
+		RecordedSampleCount = recordedSampleCountStream
+			.ToReadOnlyBindableReactiveProperty(0)
+			.AddTo(disposables);
 
 		TogglePauseCommand = new ReactiveCommand<Unit>().AddTo(disposables);
 		IsPaused = TogglePauseCommand
@@ -57,26 +65,15 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 		_ = ExportCsvCommand
 			.SubscribeAwait(ExportCsvAsync, AwaitOperation.Drop)
 			.AddTo(disposables);
-
-		if (initialSeries is not null)
-		{
-			foreach (var (config, label) in initialSeries)
-			{
-				AddSeries(config, label);
-			}
-		}
-
-		_ = tuningService.StreamData
-			.Subscribe(OnSampleReceived)
-			.AddTo(disposables);
 	}
 
-	public string Title { get; }
-	public IReadOnlyBindableReactiveProperty<ImmutableArray<IWaveformSeriesViewModel>>
-		Series => series;
+	public string WindowId { get; private set; } = string.Empty;
+	public string Title { get; private set; } = string.Empty;
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<IWaveformSeriesViewModel>> Series
+	{ get; }
 	public IReadOnlyBindableReactiveProperty<bool> IsPaused { get; }
 	public IReadOnlyBindableReactiveProperty<bool> IsRecording { get; }
-	public IReadOnlyBindableReactiveProperty<int> RecordedSampleCount => recordedSampleCount;
+	public IReadOnlyBindableReactiveProperty<int> RecordedSampleCount { get; }
 	public Observable<StreamSample> Samples => samples;
 	public Observable<Unit> Cleared => cleared;
 	public ReactiveCommand<Unit> TogglePauseCommand { get; }
@@ -84,42 +81,120 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 	public ReactiveCommand<Unit> ToggleRecordCommand { get; }
 	public ReactiveCommand<string> ExportCsvCommand { get; }
 
-	public void AddSeries(StreamConfig config, string label)
+	public WaveformWindowViewModel Initialize(
+		WaveformWindowConfig config,
+		IEnumerable<(StreamConfig Config, string Label)>? initialSeries = null)
 	{
-		var vm = new WaveformSeriesViewModel(config, label, tuningService, RemoveSeries);
+		if (initialized)
+		{
+			throw new InvalidOperationException("WaveformWindowViewModel is already initialized");
+		}
+
+		initialized = true;
+		WindowId = config.Id;
+		Title = config.Title;
+
+		var seed = initialSeries ?? workspace.ResolveSeriesForWindow(config.Id);
+		SyncSeries(seed);
+
+		_ = workspace.StreamsChanged
+			.Subscribe(_ => SyncSeries(workspace.ResolveSeriesForWindow(WindowId)))
+			.AddTo(disposables);
+
+		_ = tuningService.StreamData
+			.Subscribe(OnSampleReceived)
+			.AddTo(disposables);
+
+		return this;
+	}
+
+	public void Dispose()
+	{
+		ImmutableArray<IWaveformSeriesViewModel> toDispose;
 		lock (sync)
 		{
-			_ = activeStreamIds.Add(config.StreamId);
-			streamLabels[config.StreamId] = label;
+			toDispose = Series.Value;
+			activeStreamIds.Clear();
+			streamLabels.Clear();
+			recordedSamples.Clear();
+		}
 
-			var current = series.Value;
-			var builder = ImmutableArray.CreateBuilder<IWaveformSeriesViewModel>(
-				current.Length + 1);
-			foreach (var existing in current)
+		foreach (var item in toDispose)
+		{
+			(item as IDisposable)?.Dispose();
+		}
+
+		disposables.Dispose();
+	}
+
+	void SyncSeries(IEnumerable<(StreamConfig Config, string Label)> targetSeries)
+	{
+		var list = targetSeries.ToList();
+		var targetIds = list.Select(static item => item.Config.StreamId).ToHashSet();
+
+		List<IWaveformSeriesViewModel> toDispose = [];
+		ImmutableArray<IWaveformSeriesViewModel> nextSeries;
+		lock (sync)
+		{
+			activeStreamIds.Clear();
+			streamLabels.Clear();
+
+			var existingById = Series.Value.ToDictionary(static item => item.StreamId);
+			var builder = ImmutableArray.CreateBuilder<IWaveformSeriesViewModel>(list.Count);
+
+			foreach (var (config, label) in list)
 			{
-				if (existing.StreamId == config.StreamId)
+				_ = activeStreamIds.Add(config.StreamId);
+				streamLabels[config.StreamId] = label;
+
+				if (existingById.TryGetValue(config.StreamId, out var existing)
+					&& existing.PeriodMs == config.PeriodMs
+					&& existing.Label == label)
 				{
-					(existing as IDisposable)?.Dispose();
+					builder.Add(existing);
 					continue;
 				}
 
-				builder.Add(existing);
+				if (existing is not null)
+				{
+					toDispose.Add(existing);
+				}
+
+				builder.Add(new WaveformSeriesViewModel(
+					config,
+					label,
+					tuningService,
+					RemoveSeries));
 			}
 
-			builder.Add(vm);
-			series.Value = builder.ToImmutable();
+			foreach (var (id, existing) in existingById)
+			{
+				if (!targetIds.Contains(id))
+				{
+					toDispose.Add(existing);
+				}
+			}
+
+			nextSeries = builder.ToImmutable();
+		}
+
+		seriesStream.OnNext(nextSeries);
+		foreach (var item in toDispose)
+		{
+			(item as IDisposable)?.Dispose();
 		}
 	}
 
-	public void RemoveSeries(IWaveformSeriesViewModel item)
+	void RemoveSeries(IWaveformSeriesViewModel item)
 	{
 		bool removed;
+		ImmutableArray<IWaveformSeriesViewModel> nextSeries;
 		lock (sync)
 		{
 			removed = activeStreamIds.Remove(item.StreamId);
 			_ = streamLabels.Remove(item.StreamId);
 
-			var current = series.Value;
+			var current = Series.Value;
 			var builder = ImmutableArray.CreateBuilder<IWaveformSeriesViewModel>(
 				current.Length);
 			foreach (var existing in current)
@@ -133,36 +208,15 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 				builder.Add(existing);
 			}
 
-			if (removed)
-			{
-				series.Value = builder.ToImmutable();
-			}
+			nextSeries = builder.ToImmutable();
 		}
 
 		if (removed)
 		{
+			seriesStream.OnNext(nextSeries);
 			(item as IDisposable)?.Dispose();
+			workspace.RemoveSeriesFromWindow(WindowId, item.StreamId);
 		}
-	}
-
-	public void Dispose()
-	{
-		ImmutableArray<IWaveformSeriesViewModel> toDispose;
-		lock (sync)
-		{
-			toDispose = series.Value;
-			activeStreamIds.Clear();
-			streamLabels.Clear();
-			recordedSamples.Clear();
-			series.Value = [];
-		}
-
-		foreach (var item in toDispose)
-		{
-			(item as IDisposable)?.Dispose();
-		}
-
-		disposables.Dispose();
 	}
 
 	void OnSampleReceived(StreamSample sample)
@@ -187,7 +241,7 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 
 		if (newCount is int count)
 		{
-			recordedSampleCount.Value = count;
+			recordedSampleCountStream.OnNext(count);
 		}
 
 		if (shouldEmit)
@@ -203,7 +257,7 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 			recordedSamples.Clear();
 		}
 
-		recordedSampleCount.Value = 0;
+		recordedSampleCountStream.OnNext(0);
 		cleared.OnNext(Unit.Default);
 	}
 

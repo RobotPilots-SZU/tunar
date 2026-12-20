@@ -10,6 +10,7 @@ using ScottPlot.Plottables;
 
 using Tunar.Models;
 using Tunar.ViewModels.Abstractions;
+using Tunar.ViewModels.Resources;
 
 using SpColor = ScottPlot.Color;
 
@@ -22,7 +23,7 @@ public partial class WaveformWindow : Window
 
 	readonly IWaveformWindowViewModel? viewModel;
 	readonly Dictionary<uint, DataLogger> loggers = [];
-	DisposableBag disposables;
+	readonly CompositeDisposable disposables = [];
 
 	public WaveformWindow()
 	{
@@ -39,14 +40,14 @@ public partial class WaveformWindow : Window
 			.Chunk(TimeSpan.FromMilliseconds(RefreshIntervalMs))
 			.ObserveOnUIThreadDispatcher()
 			.Subscribe(ApplySampleBatch)
-			.AddTo(ref disposables);
+			.AddTo(disposables);
 
 		_ = viewModel.Cleared
 			.ObserveOnUIThreadDispatcher()
 			.Subscribe(_ => ClearPlots())
-			.AddTo(ref disposables);
+			.AddTo(disposables);
 
-		Closed += OnClosed;
+		Closed += (_, _) => disposables.Dispose();
 	}
 
 	void ApplySampleBatch(StreamSample[] batch)
@@ -115,19 +116,15 @@ public partial class WaveformWindow : Window
 			return;
 		}
 
-		string title = GetStringResource("String.Dialog.ExportCsvTitle", "Export Waveform CSV");
-		string defaultName = GetStringResource("String.Dialog.DefaultCsvName", "waveform.csv");
-		string fileTypeName = GetStringResource("String.Dialog.CsvFileType", "CSV File");
-
 		var file = await StorageProvider.SaveFilePickerAsync(
 			new FilePickerSaveOptions
 			{
-				Title = title,
-				SuggestedFileName = defaultName,
+				Title = Strings.ExportCsvTitle,
+				SuggestedFileName = Strings.DefaultCsvName,
 				DefaultExtension = "csv",
 				FileTypeChoices =
 				[
-					new FilePickerFileType(fileTypeName)
+					new FilePickerFileType(Strings.CsvFileType)
 					{
 						Patterns = ["*.csv"],
 					},
@@ -141,12 +138,6 @@ public partial class WaveformWindow : Window
 		}
 	}
 
-	void OnClosed(object? sender, EventArgs e)
-	{
-		disposables.Dispose();
-		viewModel?.Dispose();
-	}
-
 	static SpColor GetSeriesColor(int index)
 	{
 		string key = $"Color.Stream.Palette.{index % PaletteSize}";
@@ -156,15 +147,5 @@ public partial class WaveformWindow : Window
 			&& resource is Color c
 			? new SpColor(c.R, c.G, c.B, c.A)
 			: SpColor.FromHex("#2F81F7");
-	}
-
-	static string GetStringResource(string key, string fallback)
-	{
-		var app = Application.Current;
-		return app is not null
-			&& app.TryFindResource(key, app.ActualThemeVariant, out object? resource)
-			&& resource is string text
-			? text
-			: fallback;
 	}
 }

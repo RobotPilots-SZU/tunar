@@ -13,8 +13,6 @@ namespace Tunar.ViewModels;
 
 public sealed class MainViewModel : IMainViewModel
 {
-	static readonly CompositeFormat DiscoverCompletedFormat =
-		CompositeFormat.Parse(Strings.DiscoverCompleted);
 	static readonly CompositeFormat PresetSavedFormat =
 		CompositeFormat.Parse(Strings.PresetSaved);
 	static readonly CompositeFormat PresetLoadedFormat =
@@ -22,90 +20,43 @@ public sealed class MainViewModel : IMainViewModel
 
 	readonly ITuningService tuningService;
 	readonly IPresetService presetService;
-	readonly ICsvExportService csvExportService;
-	readonly PropertyEditHistory editHistory;
+	readonly TuningWorkspaceService workspace;
+	readonly Func<PropertyWindowViewModel> propertyWindowFactory;
+	readonly Func<WaveformWindowViewModel> waveformWindowFactory;
 	readonly CompositeDisposable disposables = [];
-	readonly Dictionary<uint, (StreamConfig Config, string Label)> activeStreams = [];
-	readonly Subject<Unit> historyChanged = new();
+	readonly Dictionary<string, WaveformWindowViewModel> waveformWindowVms = [];
 	readonly Subject<string?> statusStream = new();
-
-	int waveformWindowCounter;
+	ImmutableArray<PropertyItemViewModel> knownPropertyItems = [];
+	PropertyWindowViewModel? propertyWindowVm;
 
 	public MainViewModel(
 		ITuningService tuningService,
 		IPresetService presetService,
-		ICsvExportService csvExportService,
-		PropertyEditHistory editHistory,
-		IConnectionViewModel connection)
+		TuningWorkspaceService workspace,
+		IConnectionViewModel connection,
+		Func<PropertyWindowViewModel> propertyWindowFactory,
+		Func<WaveformWindowViewModel> waveformWindowFactory)
 	{
 		this.tuningService = tuningService;
 		this.presetService = presetService;
-		this.csvExportService = csvExportService;
-		this.editHistory = editHistory;
+		this.workspace = workspace;
 		Connection = connection;
+		this.propertyWindowFactory = propertyWindowFactory;
+		this.waveformWindowFactory = waveformWindowFactory;
 
-		_ = historyChanged.AddTo(disposables);
 		_ = statusStream.AddTo(disposables);
+		_ = workspace.PropertyItemsChanged
+			.Subscribe(items => knownPropertyItems = items)
+			.AddTo(disposables);
 
 		StatusMessage = statusStream
 			.ToReadOnlyBindableReactiveProperty(null)
 			.AddTo(disposables);
 
-		var canUndoStream = historyChanged
-			.Select(_ => editHistory.CanUndo)
-			.Publish();
-		CanUndo = canUndoStream
-			.ToReadOnlyBindableReactiveProperty(editHistory.CanUndo)
-			.AddTo(disposables);
-
-		var canRedoStream = historyChanged
-			.Select(_ => editHistory.CanRedo)
-			.Publish();
-		CanRedo = canRedoStream
-			.ToReadOnlyBindableReactiveProperty(editHistory.CanRedo)
-			.AddTo(disposables);
-
-		DiscoverCommand = new ReactiveCommand<Unit>().AddTo(disposables);
-		var discoverResults = DiscoverCommand
-			.SelectAwait(DiscoverCoreAsync, AwaitOperation.Drop)
-			.Where(static result => result is not null)
-			.Select(static result => result!)
-			.Publish();
-
-		Instances = discoverResults
-			.Select(static result => result.Instances)
-			.Do(onNext: DisposePreviousInstances)
-			.ToReadOnlyBindableReactiveProperty([])
-			.AddTo(disposables);
-
 		ToggleStreamingCommand = new ReactiveCommand<Unit>().AddTo(disposables);
-		var toggleResults = ToggleStreamingCommand
-			.SelectAwait(ToggleStreamingCoreAsync, AwaitOperation.Drop)
-			.Where(static result => result.HasValue)
-			.Select(static result => result!.Value);
-
-		IsStreamingEnabled = Observable
-			.Merge(discoverResults.Select(static result => result.StreamingEnabled), toggleResults)
-			.ToReadOnlyBindableReactiveProperty(false)
+		_ = ToggleStreamingCommand
+			.SubscribeAwait(ToggleStreamingCoreAsync, AwaitOperation.Drop)
 			.AddTo(disposables);
-
-		UndoCommand = canUndoStream
-			.ToReactiveCommand(editHistory.CanUndo)
-			.AddTo(disposables);
-		_ = UndoCommand
-			.SubscribeAwait((_, ct) => ApplyHistoryEditAsync(isUndo: true, ct), AwaitOperation.Drop)
-			.AddTo(disposables);
-
-		RedoCommand = canRedoStream
-			.ToReactiveCommand(editHistory.CanRedo)
-			.AddTo(disposables);
-		_ = RedoCommand
-			.SubscribeAwait((_, ct) => ApplyHistoryEditAsync(isUndo: false, ct), AwaitOperation.Drop)
-			.AddTo(disposables);
-
-		_ = canUndoStream.Connect().AddTo(disposables);
-		_ = canRedoStream.Connect().AddTo(disposables);
-		_ = discoverResults.Connect().AddTo(disposables);
 
 		SavePresetCommand = new ReactiveCommand<string>().AddTo(disposables);
 		_ = SavePresetCommand
@@ -117,178 +68,107 @@ public sealed class MainViewModel : IMainViewModel
 			.SubscribeAwait(LoadPresetAsync, AwaitOperation.Drop)
 			.AddTo(disposables);
 
-		OpenWaveformWindowCommand = new ReactiveCommand<Unit>().AddTo(disposables);
-		WaveformWindowRequested = OpenWaveformWindowCommand
-			.Select(_ => (IWaveformWindowViewModel)CreateWaveformWindow())
-			.Share();
+		OpenPropertyWindowCommand = new ReactiveCommand<Unit>().AddTo(disposables);
+		_ = OpenPropertyWindowCommand
+			.Subscribe(_ => workspace.RequestPropertyWindow())
+			.AddTo(disposables);
+
+		CreateWaveformWindowCommand = new ReactiveCommand<Unit>().AddTo(disposables);
+		_ = CreateWaveformWindowCommand
+			.Subscribe(_ => workspace.CreateWaveformWindow())
+			.AddTo(disposables);
+
+		OpenWaveformWindowCommand = new ReactiveCommand<string>().AddTo(disposables);
+		_ = OpenWaveformWindowCommand
+			.Subscribe(workspace.OpenWaveformWindow)
+			.AddTo(disposables);
+
+		RemoveWaveformWindowCommand = new ReactiveCommand<string>().AddTo(disposables);
+		_ = RemoveWaveformWindowCommand
+			.Subscribe(workspace.RemoveWaveformWindow)
+			.AddTo(disposables);
+
+		_ = workspace.WaveformWindowRemoved
+			.Subscribe(DisposeWaveformWindow)
+			.AddTo(disposables);
+
+		var propertyWindowStream = workspace.PropertyWindowRequested
+			.Select(_ => (IPropertyWindowViewModel)GetOrCreatePropertyWindow())
+			.Publish();
+		PropertyWindowRequested = propertyWindowStream;
+		_ = propertyWindowStream.Connect().AddTo(disposables);
+
+		var waveformWindowStream = workspace.WaveformWindowRequested
+			.Select(config => (IWaveformWindowViewModel)GetOrCreateWaveformWindow(config))
+			.Publish();
+		WaveformWindowRequested = waveformWindowStream;
+		_ = waveformWindowStream.Connect().AddTo(disposables);
 	}
 
 	public IConnectionViewModel Connection { get; }
-	public IReadOnlyBindableReactiveProperty<ImmutableArray<InstanceViewModel>> Instances { get; }
-	public IReadOnlyBindableReactiveProperty<bool> IsStreamingEnabled { get; }
-	public IReadOnlyBindableReactiveProperty<bool> CanUndo { get; }
-	public IReadOnlyBindableReactiveProperty<bool> CanRedo { get; }
+	public IReadOnlyBindableReactiveProperty<bool> IsStreamingEnabled
+		=> workspace.IsStreamingEnabled;
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
-	public ReactiveCommand<Unit> DiscoverCommand { get; }
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
+		WaveformWindows => workspace.WaveformWindows;
 	public ReactiveCommand<Unit> ToggleStreamingCommand { get; }
-	public ReactiveCommand<Unit> UndoCommand { get; }
-	public ReactiveCommand<Unit> RedoCommand { get; }
 	public ReactiveCommand<string> SavePresetCommand { get; }
 	public ReactiveCommand<string> LoadPresetCommand { get; }
-	public ReactiveCommand<Unit> OpenWaveformWindowCommand { get; }
+	public ReactiveCommand<Unit> OpenPropertyWindowCommand { get; }
+	public ReactiveCommand<Unit> CreateWaveformWindowCommand { get; }
+	public ReactiveCommand<string> OpenWaveformWindowCommand { get; }
+	public ReactiveCommand<string> RemoveWaveformWindowCommand { get; }
+	public Observable<IPropertyWindowViewModel> PropertyWindowRequested { get; }
 	public Observable<IWaveformWindowViewModel> WaveformWindowRequested { get; }
 
 	public void Dispose()
 	{
-		DisposeInstanceItems(Instances.Value);
 		Connection.Dispose();
 		disposables.Dispose();
 	}
 
-	IEnumerable<PropertyItemViewModel> EnumeratePropertyItems()
+	PropertyWindowViewModel GetOrCreatePropertyWindow()
 	{
-		foreach (var instance in Instances.Value)
+		if (propertyWindowVm is null)
 		{
-			foreach (var prop in instance.Properties)
-			{
-				if (prop is PropertyItemViewModel item)
-				{
-					yield return item;
-				}
-			}
+			propertyWindowVm = propertyWindowFactory();
+			_ = propertyWindowVm.AddTo(disposables);
+		}
+
+		return propertyWindowVm;
+	}
+
+	WaveformWindowViewModel GetOrCreateWaveformWindow(WaveformWindowConfig config)
+	{
+		if (!waveformWindowVms.TryGetValue(config.Id, out var vm))
+		{
+			vm = waveformWindowFactory().Initialize(config);
+			waveformWindowVms[config.Id] = vm;
+			_ = vm.AddTo(disposables);
+		}
+
+		return vm;
+	}
+
+	void DisposeWaveformWindow(string windowId)
+	{
+		if (waveformWindowVms.Remove(windowId, out var vm))
+		{
+			vm.Dispose();
 		}
 	}
 
-	PropertyItemViewModel? FindPropertyItem(PropertyRef target)
-		=> EnumeratePropertyItems().FirstOrDefault(item => item.Target == target);
-
-	void DisposePreviousInstances(ImmutableArray<InstanceViewModel> _)
-		=> DisposeInstanceItems(Instances.Value);
-
-	static void DisposeInstanceItems(ImmutableArray<InstanceViewModel> list)
-	{
-		foreach (var instance in list)
-		{
-			foreach (var prop in instance.Properties)
-			{
-				(prop as IDisposable)?.Dispose();
-			}
-		}
-	}
-
-	async ValueTask<DiscoverSnapshot?> DiscoverCoreAsync(
-		Unit _,
-		CancellationToken cancellationToken)
+	async ValueTask ToggleStreamingCoreAsync(Unit _, CancellationToken cancellationToken)
 	{
 		statusStream.OnNext(null);
-		try
-		{
-			var descriptors = await tuningService
-				.DiscoverAllAsync(cancellationToken)
-				.ConfigureAwait(false);
-			var snapshot = await tuningService
-				.ListStreamsAsync(cancellationToken)
-				.ConfigureAwait(false);
-
-			activeStreams.Clear();
-			var streamsByTarget = snapshot.Streams.ToDictionary(static s => s.Target);
-			var instanceBuilder = ImmutableArray.CreateBuilder<InstanceViewModel>(
-				descriptors.Length);
-
-			foreach (var instance in descriptors)
-			{
-				var propBuilder = ImmutableArray.CreateBuilder<IPropertyItemViewModel>(
-					instance.Properties.Length);
-				foreach (var prop in instance.Properties)
-				{
-					var item = new PropertyItemViewModel(
-						instance.InstanceId,
-						instance.Name,
-						prop,
-						tuningService,
-						editHistory,
-						AllocateStreamId,
-						OnPropertyStreamChanged,
-						NotifyHistoryChanged);
-
-					if (streamsByTarget.TryGetValue(item.Target, out var existingStream))
-					{
-						item.SyncStreamState(existingStream);
-						activeStreams[existingStream.StreamId] = (
-							existingStream,
-							FormatLabel(item));
-					}
-
-					propBuilder.Add(item);
-				}
-
-				instanceBuilder.Add(new InstanceViewModel(
-					instance.InstanceId,
-					instance.Name,
-					propBuilder.ToImmutable()));
-			}
-
-			statusStream.OnNext(string.Format(
-				CultureInfo.CurrentCulture,
-				DiscoverCompletedFormat,
-				descriptors.Length));
-			return new DiscoverSnapshot(instanceBuilder.ToImmutable(), snapshot.StreamingEnabled);
-		}
-		catch (OperationCanceledException)
-		{
-			return null;
-		}
-		catch (Exception ex)
-		{
-			statusStream.OnNext(ex.Message);
-			return null;
-		}
-	}
-
-	async ValueTask<bool?> ToggleStreamingCoreAsync(
-		Unit _,
-		CancellationToken cancellationToken)
-	{
-		statusStream.OnNext(null);
-		bool next = !IsStreamingEnabled.Value;
+		bool next = !workspace.IsStreamingEnabled.Value;
 		try
 		{
 			await tuningService
 				.SetStreamingEnabledAsync(next, cancellationToken)
 				.ConfigureAwait(false);
+			workspace.SetStreamingEnabled(next);
 			statusStream.OnNext(next ? Strings.StreamingEnabled : Strings.StreamingPaused);
-			return next;
-		}
-		catch (OperationCanceledException)
-		{
-			return null;
-		}
-		catch (Exception ex)
-		{
-			statusStream.OnNext(ex.Message);
-			return null;
-		}
-	}
-
-	async ValueTask ApplyHistoryEditAsync(bool isUndo, CancellationToken cancellationToken)
-	{
-		bool popped = isUndo
-			? editHistory.TryPopUndo(out var edit)
-			: editHistory.TryPopRedo(out edit);
-		if (!popped)
-		{
-			NotifyHistoryChanged();
-			return;
-		}
-
-		var targetValue = isUndo ? edit.PreviousValue : edit.NextValue;
-		statusStream.OnNext(null);
-		try
-		{
-			await tuningService
-				.SetPropertyAsync(edit.Target, targetValue, cancellationToken)
-				.ConfigureAwait(false);
-			FindPropertyItem(edit.Target)?.ApplyExternalValue(targetValue);
 		}
 		catch (OperationCanceledException)
 		{
@@ -296,10 +176,6 @@ public sealed class MainViewModel : IMainViewModel
 		catch (Exception ex)
 		{
 			statusStream.OnNext(ex.Message);
-		}
-		finally
-		{
-			NotifyHistoryChanged();
 		}
 	}
 
@@ -313,9 +189,9 @@ public sealed class MainViewModel : IMainViewModel
 		statusStream.OnNext(null);
 		try
 		{
-			var byTarget = EnumeratePropertyItems().ToDictionary(static item => item.Target);
-			var streamEntries = new List<PresetStreamEntry>(activeStreams.Count);
-			foreach (var (config, _) in activeStreams.Values)
+			var byTarget = knownPropertyItems.ToDictionary(static item => item.Target);
+			var streamEntries = new List<PresetStreamEntry>();
+			foreach (var (config, _) in workspace.ActiveStreamsSnapshot)
 			{
 				if (byTarget.TryGetValue(config.Target, out var item))
 				{
@@ -347,7 +223,8 @@ public sealed class MainViewModel : IMainViewModel
 				Connection.Host.Value,
 				Connection.Port.Value,
 				streamEntries,
-				propertyEntries);
+				propertyEntries,
+				[.. workspace.WaveformWindows.Value]);
 			await presetService
 				.SaveAsync(filePath, preset, cancellationToken)
 				.ConfigureAwait(false);
@@ -381,7 +258,12 @@ public sealed class MainViewModel : IMainViewModel
 			Connection.Host.Value = preset.Host;
 			Connection.Port.Value = preset.Port;
 
-			var byName = EnumeratePropertyItems()
+			if (preset.WaveformWindows is not null)
+			{
+				workspace.ReplaceWaveformWindows([.. preset.WaveformWindows]);
+			}
+
+			var byName = knownPropertyItems
 				.ToDictionary(static item => (item.InstanceName, item.Name));
 
 			foreach (var entry in preset.Properties)
@@ -414,8 +296,9 @@ public sealed class MainViewModel : IMainViewModel
 				await tuningService
 					.SetStreamAsync(config, cancellationToken)
 					.ConfigureAwait(false);
-				item.SyncStreamState(config);
-				OnPropertyStreamChanged(item, config);
+				string? windowId = workspace.FindAssignedWindowId(entry.StreamId);
+				item.SyncStreamState(config, windowId);
+				workspace.UpsertStream(config, item.Label, windowId);
 			}
 
 			statusStream.OnNext(string.Format(
@@ -431,54 +314,4 @@ public sealed class MainViewModel : IMainViewModel
 			statusStream.OnNext(ex.Message);
 		}
 	}
-
-	WaveformWindowViewModel CreateWaveformWindow()
-	{
-		waveformWindowCounter++;
-		return new WaveformWindowViewModel(
-			$"Waveform {waveformWindowCounter}",
-			tuningService,
-			csvExportService,
-			activeStreams.Values);
-	}
-
-	uint AllocateStreamId()
-	{
-		uint candidate = 1;
-		while (activeStreams.ContainsKey(candidate))
-		{
-			candidate++;
-		}
-
-		return candidate;
-	}
-
-	void OnPropertyStreamChanged(PropertyItemViewModel item, StreamConfig? config)
-	{
-		if (config is null)
-		{
-			uint? removedId = activeStreams
-				.Where(pair => pair.Value.Config.Target == item.Target)
-				.Select(static pair => (uint?)pair.Key)
-				.FirstOrDefault();
-
-			if (removedId is uint id)
-			{
-				_ = activeStreams.Remove(id);
-			}
-
-			return;
-		}
-
-		activeStreams[config.StreamId] = (config, FormatLabel(item));
-	}
-
-	void NotifyHistoryChanged() => historyChanged.OnNext(Unit.Default);
-
-	static string FormatLabel(PropertyItemViewModel item)
-		=> $"{item.InstanceName}.{item.Name}";
-
-	sealed record DiscoverSnapshot(
-		ImmutableArray<InstanceViewModel> Instances,
-		bool StreamingEnabled);
 }

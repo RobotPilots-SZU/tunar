@@ -11,31 +11,19 @@ namespace Tunar.ViewModels.Design;
 public sealed class DesignMainViewModel : IMainViewModel
 {
 	readonly DesignConnectionViewModel connection = new();
-	readonly BindableReactiveProperty<ImmutableArray<InstanceViewModel>> instances;
 	readonly BindableReactiveProperty<bool> isStreamingEnabled = new(true);
-	readonly BindableReactiveProperty<bool> canUndo = new(false);
-	readonly BindableReactiveProperty<bool> canRedo = new(false);
 	readonly BindableReactiveProperty<string?> statusMessage = new("Design mode");
+	readonly BindableReactiveProperty<ImmutableArray<WaveformWindowConfig>> waveformWindows =
+		new([new WaveformWindowConfig("design-waveform-1", "Waveform 1", [1, 2, 3, 4])]);
+	readonly Subject<IPropertyWindowViewModel> propertyWindowRequested = new();
 	readonly Subject<IWaveformWindowViewModel> waveformWindowRequested = new();
-	readonly List<DesignPropertyItemViewModel> properties;
+	readonly Dictionary<string, DesignWaveformWindowViewModel> waveformWindowVms = [];
+	DesignPropertyWindowViewModel? propertyWindowVm;
 	DisposableBag disposables;
-	int windowCounter;
+	int windowCounter = 1;
 
 	public DesignMainViewModel()
 	{
-		properties = CreateWaveProperties();
-		var waveInstance = new InstanceViewModel(
-			1,
-			"wave",
-			[.. properties.Cast<IPropertyItemViewModel>()]);
-
-		instances = new BindableReactiveProperty<ImmutableArray<InstanceViewModel>>(
-			[waveInstance]);
-
-		DiscoverCommand = new ReactiveCommand<Unit>();
-		_ = DiscoverCommand.Subscribe(_ => statusMessage.Value = "Discovered 1 instance (wave)")
-			.AddTo(ref disposables);
-
 		ToggleStreamingCommand = new ReactiveCommand<Unit>();
 		_ = ToggleStreamingCommand.Subscribe(_ =>
 		{
@@ -43,22 +31,6 @@ public sealed class DesignMainViewModel : IMainViewModel
 			statusMessage.Value = isStreamingEnabled.Value
 				? "Streaming enabled"
 				: "Streaming paused";
-		}).AddTo(ref disposables);
-
-		UndoCommand = new ReactiveCommand<Unit>();
-		_ = UndoCommand.Subscribe(_ =>
-		{
-			canUndo.Value = false;
-			canRedo.Value = true;
-			statusMessage.Value = "Undo applied (mock)";
-		}).AddTo(ref disposables);
-
-		RedoCommand = new ReactiveCommand<Unit>();
-		_ = RedoCommand.Subscribe(_ =>
-		{
-			canUndo.Value = true;
-			canRedo.Value = false;
-			statusMessage.Value = "Redo applied (mock)";
 		}).AddTo(ref disposables);
 
 		SavePresetCommand = new ReactiveCommand<string>();
@@ -69,102 +41,111 @@ public sealed class DesignMainViewModel : IMainViewModel
 		_ = LoadPresetCommand.Subscribe(path => statusMessage.Value = $"Loaded preset: {path}")
 			.AddTo(ref disposables);
 
-		OpenWaveformWindowCommand = new ReactiveCommand<Unit>();
-		_ = OpenWaveformWindowCommand.Subscribe(_ =>
+		OpenPropertyWindowCommand = new ReactiveCommand<Unit>();
+		_ = OpenPropertyWindowCommand.Subscribe(_ =>
+		{
+			propertyWindowVm ??= new DesignPropertyWindowViewModel(waveformWindows);
+			propertyWindowRequested.OnNext(propertyWindowVm);
+		}).AddTo(ref disposables);
+
+		CreateWaveformWindowCommand = new ReactiveCommand<Unit>();
+		_ = CreateWaveformWindowCommand.Subscribe(_ =>
 		{
 			windowCounter++;
+			string id = string.Create(
+				CultureInfo.InvariantCulture,
+				$"design-waveform-{windowCounter}");
 			string title = string.Create(
 				CultureInfo.InvariantCulture,
-				$"Waveform #{windowCounter}");
-			waveformWindowRequested.OnNext(new DesignWaveformWindowViewModel(title));
+				$"Waveform {windowCounter}");
+			waveformWindows.Value = waveformWindows.Value.Add(
+				new WaveformWindowConfig(id, title, [1, 2, 3, 4]));
+			var vm = new DesignWaveformWindowViewModel(title, id);
+			waveformWindowVms[id] = vm;
+			waveformWindowRequested.OnNext(vm);
+		}).AddTo(ref disposables);
+
+		OpenWaveformWindowCommand = new ReactiveCommand<string>();
+		_ = OpenWaveformWindowCommand.Subscribe(id =>
+		{
+			var config = waveformWindows.Value.FirstOrDefault(w => w.Id == id);
+			if (config is null)
+			{
+				return;
+			}
+
+			if (!waveformWindowVms.TryGetValue(id, out var vm))
+			{
+				vm = new DesignWaveformWindowViewModel(config.Title, config.Id);
+				waveformWindowVms[id] = vm;
+			}
+
+			waveformWindowRequested.OnNext(vm);
+		}).AddTo(ref disposables);
+
+		RemoveWaveformWindowCommand = new ReactiveCommand<string>();
+		_ = RemoveWaveformWindowCommand.Subscribe(id =>
+		{
+			waveformWindows.Value = waveformWindows.Value.RemoveAll(w => w.Id == id);
+			if (waveformWindowVms.Remove(id, out var vm))
+			{
+				vm.Dispose();
+			}
 		}).AddTo(ref disposables);
 	}
 
 	public IConnectionViewModel Connection => connection;
 
-	public IReadOnlyBindableReactiveProperty<ImmutableArray<InstanceViewModel>> Instances
-		=> instances;
-
 	public IReadOnlyBindableReactiveProperty<bool> IsStreamingEnabled => isStreamingEnabled;
-
-	public IReadOnlyBindableReactiveProperty<bool> CanUndo => canUndo;
-
-	public IReadOnlyBindableReactiveProperty<bool> CanRedo => canRedo;
 
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage => statusMessage;
 
-	public ReactiveCommand<Unit> DiscoverCommand { get; }
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
+		WaveformWindows => waveformWindows;
 
 	public ReactiveCommand<Unit> ToggleStreamingCommand { get; }
-
-	public ReactiveCommand<Unit> UndoCommand { get; }
-
-	public ReactiveCommand<Unit> RedoCommand { get; }
 
 	public ReactiveCommand<string> SavePresetCommand { get; }
 
 	public ReactiveCommand<string> LoadPresetCommand { get; }
 
-	public ReactiveCommand<Unit> OpenWaveformWindowCommand { get; }
+	public ReactiveCommand<Unit> OpenPropertyWindowCommand { get; }
+
+	public ReactiveCommand<Unit> CreateWaveformWindowCommand { get; }
+
+	public ReactiveCommand<string> OpenWaveformWindowCommand { get; }
+
+	public ReactiveCommand<string> RemoveWaveformWindowCommand { get; }
+
+	public Observable<IPropertyWindowViewModel> PropertyWindowRequested
+		=> propertyWindowRequested;
 
 	public Observable<IWaveformWindowViewModel> WaveformWindowRequested
 		=> waveformWindowRequested;
 
-	List<DesignPropertyItemViewModel> CreateWaveProperties()
-	{
-		void OnWrite(DesignPropertyItemViewModel item)
-		{
-			canUndo.Value = true;
-			canRedo.Value = false;
-			statusMessage.Value = $"Wrote {item.InstanceName}.{item.Name}";
-		}
-
-		void OnStreamApply(DesignPropertyItemViewModel item)
-		{
-			string state = item.IsSubscribed.Value ? "enabled" : "disabled";
-			statusMessage.Value = $"Stream {state} for {item.InstanceName}.{item.Name}";
-		}
-
-		return
-		[
-			new(new PropertyRef(1, 1), "wave", "type", PropertyType.Enum8,
-				false, "0", false, 50, OnWrite, OnStreamApply),
-			new(new PropertyRef(1, 2), "wave", "freq", PropertyType.F32,
-				false, "1.0", false, 50, OnWrite, OnStreamApply),
-			new(new PropertyRef(1, 3), "wave", "amp", PropertyType.F32,
-				false, "1.0", false, 50, OnWrite, OnStreamApply),
-			new(new PropertyRef(1, 4), "wave", "offset", PropertyType.F32,
-				false, "0.0", false, 50, OnWrite, OnStreamApply),
-			new(new PropertyRef(1, 5), "wave", "enable", PropertyType.Bool,
-				false, "true", false, 50, OnWrite, OnStreamApply),
-			new(new PropertyRef(1, 6), "wave", "out", PropertyType.F32,
-				true, "0.0", true, 20, OnWrite, OnStreamApply),
-		];
-	}
-
 	public void Dispose()
 	{
 		disposables.Dispose();
-		DiscoverCommand.Dispose();
 		ToggleStreamingCommand.Dispose();
-		UndoCommand.Dispose();
-		RedoCommand.Dispose();
 		SavePresetCommand.Dispose();
 		LoadPresetCommand.Dispose();
+		OpenPropertyWindowCommand.Dispose();
+		CreateWaveformWindowCommand.Dispose();
 		OpenWaveformWindowCommand.Dispose();
+		RemoveWaveformWindowCommand.Dispose();
+		propertyWindowVm?.Dispose();
 
-		foreach (var prop in properties)
+		foreach (var vm in waveformWindowVms.Values)
 		{
-			prop.Dispose();
+			vm.Dispose();
 		}
 
-		properties.Clear();
+		waveformWindowVms.Clear();
 		connection.Dispose();
-		instances.Dispose();
 		isStreamingEnabled.Dispose();
-		canUndo.Dispose();
-		canRedo.Dispose();
 		statusMessage.Dispose();
+		waveformWindows.Dispose();
+		propertyWindowRequested.Dispose();
 		waveformWindowRequested.Dispose();
 	}
 }

@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -6,14 +5,18 @@ using Avalonia.Threading;
 
 using R3;
 
+using Tunar.Models;
 using Tunar.ViewModels.Abstractions;
+using Tunar.ViewModels.Resources;
 
 namespace Tunar.App.Views;
 
 public partial class MainWindow : Window
 {
 	readonly IMainViewModel? viewModel;
-	IDisposable? waveformSubscription;
+	readonly Dictionary<string, Window> openWaveformWindows = [];
+	readonly CompositeDisposable disposables = [];
+	Window? openPropertyWindow;
 
 	public MainWindow()
 	{
@@ -28,19 +31,87 @@ public partial class MainWindow : Window
 
 		if (App.UseDesignMode)
 		{
-			Title = GetStringResource("String.App.TitleDesign", "Tunar (Design)");
+			Title = Strings.AppTitleDesign;
 		}
 
-		waveformSubscription = viewModel.WaveformWindowRequested.Subscribe(
-			waveformVm => Dispatcher.UIThread.Post(() => OpenWaveformWindow(waveformVm)));
+		_ = viewModel.PropertyWindowRequested
+			.Subscribe(propertyVm => Dispatcher.UIThread.Post(() => ShowPropertyWindow(propertyVm)))
+			.AddTo(disposables);
 
-		Closed += OnClosed;
+		_ = viewModel.WaveformWindowRequested
+			.Subscribe(waveformVm => Dispatcher.UIThread.Post(() => ShowWaveformWindow(waveformVm)))
+			.AddTo(disposables);
+
+		Closed += (_, _) => disposables.Dispose();
 	}
 
-	static void OpenWaveformWindow(IWaveformWindowViewModel waveformVm)
+	void ShowPropertyWindow(IPropertyWindowViewModel propertyVm)
 	{
-		var window = new WaveformWindow(waveformVm);
+		if (openPropertyWindow is not null)
+		{
+			openPropertyWindow.Activate();
+			return;
+		}
+
+		var window = new PropertyWindow(propertyVm);
+		var handle = TrackChildWindow(
+			window,
+			() => openPropertyWindow = window,
+			() => openPropertyWindow = null);
+		_ = handle.AddTo(disposables);
 		window.Show();
+	}
+
+	void ShowWaveformWindow(IWaveformWindowViewModel waveformVm)
+	{
+		if (openWaveformWindows.TryGetValue(waveformVm.WindowId, out var existing))
+		{
+			existing.Activate();
+			return;
+		}
+
+		var window = new WaveformWindow(waveformVm);
+		var handle = TrackChildWindow(
+			window,
+			() => openWaveformWindows[waveformVm.WindowId] = window,
+			() => _ = openWaveformWindows.Remove(waveformVm.WindowId));
+		_ = handle.AddTo(disposables);
+		window.Show();
+	}
+
+	static IDisposable TrackChildWindow(Window window, Action register, Action unregister)
+	{
+		register();
+		var registration = Disposable.Create(() =>
+		{
+			unregister();
+			window.Close();
+		});
+		window.Closed += (_, _) => registration.Dispose();
+		return registration;
+	}
+
+	void OnOpenWaveformItemClick(object? sender, RoutedEventArgs e)
+	{
+		if (viewModel is not null && sender is Button { DataContext: WaveformWindowConfig config })
+		{
+			viewModel.OpenWaveformWindowCommand.Execute(config.Id);
+		}
+	}
+
+	void OnRemoveWaveformItemClick(object? sender, RoutedEventArgs e)
+	{
+		if (viewModel is null || sender is not Button { DataContext: WaveformWindowConfig config })
+		{
+			return;
+		}
+
+		if (openWaveformWindows.Remove(config.Id, out var window))
+		{
+			window.Close();
+		}
+
+		viewModel.RemoveWaveformWindowCommand.Execute(config.Id);
 	}
 
 	async void OnSavePresetClick(object? sender, RoutedEventArgs e)
@@ -50,19 +121,15 @@ public partial class MainWindow : Window
 			return;
 		}
 
-		string title = GetStringResource("String.Dialog.SavePresetTitle", "Save Preset");
-		string defaultName = GetStringResource("String.Dialog.DefaultPresetName", "preset.json");
-		string fileTypeName = GetStringResource("String.Dialog.JsonFileType", "JSON Preset");
-
 		var file = await StorageProvider.SaveFilePickerAsync(
 			new FilePickerSaveOptions
 			{
-				Title = title,
-				SuggestedFileName = defaultName,
+				Title = Strings.SavePresetTitle,
+				SuggestedFileName = Strings.DefaultPresetName,
 				DefaultExtension = "json",
 				FileTypeChoices =
 				[
-					new FilePickerFileType(fileTypeName)
+					new FilePickerFileType(Strings.JsonFileType)
 					{
 						Patterns = ["*.json"],
 					},
@@ -83,17 +150,14 @@ public partial class MainWindow : Window
 			return;
 		}
 
-		string title = GetStringResource("String.Dialog.LoadPresetTitle", "Load Preset");
-		string fileTypeName = GetStringResource("String.Dialog.JsonFileType", "JSON Preset");
-
 		var files = await StorageProvider.OpenFilePickerAsync(
 			new FilePickerOpenOptions
 			{
-				Title = title,
+				Title = Strings.LoadPresetTitle,
 				AllowMultiple = false,
 				FileTypeFilter =
 				[
-					new FilePickerFileType(fileTypeName)
+					new FilePickerFileType(Strings.JsonFileType)
 					{
 						Patterns = ["*.json"],
 					},
@@ -105,21 +169,5 @@ public partial class MainWindow : Window
 		{
 			viewModel.LoadPresetCommand.Execute(path);
 		}
-	}
-
-	void OnClosed(object? sender, EventArgs e)
-	{
-		waveformSubscription?.Dispose();
-		waveformSubscription = null;
-	}
-
-	static string GetStringResource(string key, string fallback)
-	{
-		var app = Application.Current;
-		return app is not null
-			&& app.TryFindResource(key, app.ActualThemeVariant, out object? resource)
-			&& resource is string text
-			? text
-			: fallback;
 	}
 }

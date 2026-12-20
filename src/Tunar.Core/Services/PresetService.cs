@@ -22,12 +22,14 @@ public sealed record TunarPreset(
 	string Host,
 	int Port,
 	IReadOnlyList<PresetStreamEntry> Streams,
-	IReadOnlyList<PresetPropertyEntry> Properties);
+	IReadOnlyList<PresetPropertyEntry> Properties,
+	IReadOnlyList<WaveformWindowConfig>? WaveformWindows = null);
 
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(TunarPreset))]
 [JsonSerializable(typeof(PresetStreamEntry))]
 [JsonSerializable(typeof(PresetPropertyEntry))]
+[JsonSerializable(typeof(WaveformWindowConfig))]
 sealed partial class TunarJsonContext : JsonSerializerContext;
 
 public interface IPresetService

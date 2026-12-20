@@ -17,6 +17,7 @@ public interface IPropertyItemViewModel
 	BindableReactiveProperty<string> EditValueText { get; }
 	BindableReactiveProperty<bool> IsSubscribed { get; }
 	BindableReactiveProperty<uint> PeriodMs { get; }
+	BindableReactiveProperty<string?> AssignedWaveformWindowId { get; }
 	IReadOnlyBindableReactiveProperty<string?> ErrorMessage { get; }
 	ReactiveCommand<Unit> ReadCommand { get; }
 	ReactiveCommand<Unit> WriteCommand { get; }

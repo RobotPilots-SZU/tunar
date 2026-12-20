@@ -1,18 +1,19 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Tunar.ViewModels.Abstractions"
+        xmlns:m="using:Tunar.Models"
         xmlns:conv="using:Tunar.App.Converters"
         x:Class="Tunar.App.Views.MainWindow"
         x:DataType="vm:IMainViewModel"
         Title="{DynamicResource String.App.Title}"
-        Width="1040"
-        Height="680"
-        MinWidth="820"
-        MinHeight="500">
-	<Grid RowDefinitions="Auto,Auto,*,Auto" Margin="10">
+        Width="780"
+        Height="440"
+        MinWidth="640"
+        MinHeight="320">
+	<Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="10">
 		<!-- Connection bar -->
 		<Border Grid.Row="0" Classes="panel" Margin="0,0,0,8">
-			<Grid ColumnDefinitions="Auto,160,Auto,80,Auto,Auto,Auto,*">
+			<Grid ColumnDefinitions="Auto,140,Auto,76,Auto,Auto,Auto,*">
 				<TextBlock Grid.Column="0"
 				           Margin="0,0,8,0"
 				           VerticalAlignment="Center"
@@ -64,13 +65,33 @@
 			</Grid>
 		</Border>
 
-		<!-- Toolbar -->
-		<Border Grid.Row="1" Classes="panel" Margin="0,0,0,8">
+		<!-- Device capabilities summary -->
+		<Border Grid.Row="1"
+		        Classes="panel"
+		        Margin="0,0,0,8"
+		        IsVisible="{Binding Connection.Capabilities.Value, Converter={x:Static ObjectConverters.IsNotNull}}">
+			<StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+				<TextBlock Classes="header"
+				           VerticalAlignment="Center"
+				           Text="{DynamicResource String.Main.CapabilitiesHeader}" />
+				<StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+					<TextBlock Classes="caption"
+					           Text="{DynamicResource String.Main.MaxStreamsLabel}" />
+					<TextBlock Classes="caption"
+					           Text="{Binding Connection.Capabilities.Value.MaxStreams}" />
+				</StackPanel>
+				<StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+					<TextBlock Classes="caption"
+					           Text="{DynamicResource String.Main.MinPeriodLabel}" />
+					<TextBlock Classes="caption"
+					           Text="{Binding Connection.Capabilities.Value.MinStreamPeriodMs}" />
+				</StackPanel>
+			</StackPanel>
+		</Border>
+
+		<!-- Global toolbar -->
+		<Border Grid.Row="2" Classes="panel" Margin="0,0,0,8">
 			<WrapPanel Orientation="Horizontal">
-				<Button Classes="compact"
-				        Margin="0,0,6,0"
-				        Content="{DynamicResource String.Toolbar.Discover}"
-				        Command="{Binding DiscoverCommand}" />
 				<Button Classes="compact"
 				        Margin="0,0,6,0"
 				        Content="{DynamicResource String.Toolbar.ToggleStreaming}"
@@ -92,15 +113,6 @@
 
 				<Button Classes="compact"
 				        Margin="0,0,6,0"
-				        Content="{DynamicResource String.Toolbar.Undo}"
-				        Command="{Binding UndoCommand}" />
-				<Button Classes="compact"
-				        Margin="0,0,12,0"
-				        Content="{DynamicResource String.Toolbar.Redo}"
-				        Command="{Binding RedoCommand}" />
-
-				<Button Classes="compact"
-				        Margin="0,0,6,0"
 				        Content="{DynamicResource String.Toolbar.SavePreset}"
 				        Click="OnSavePresetClick" />
 				<Button Classes="compact"
@@ -109,182 +121,72 @@
 				        Click="OnLoadPresetClick" />
 
 				<Button Classes="compact accent"
-				        Content="{DynamicResource String.Toolbar.OpenWaveform}"
-				        Command="{Binding OpenWaveformWindowCommand}" />
+				        Margin="0,0,6,0"
+				        Content="{DynamicResource String.Toolbar.OpenProperty}"
+				        Command="{Binding OpenPropertyWindowCommand}" />
+				<Button Classes="compact accent"
+				        Content="{DynamicResource String.Toolbar.NewWaveform}"
+				        Command="{Binding CreateWaveformWindowCommand}" />
 			</WrapPanel>
 		</Border>
 
-		<!-- Instance and property editor -->
-		<ScrollViewer Grid.Row="2" Margin="0,0,0,8" HorizontalScrollBarVisibility="Auto">
-			<ItemsControl ItemsSource="{Binding Instances.Value}">
-				<ItemsControl.ItemTemplate>
-					<DataTemplate x:DataType="vm:InstanceViewModel">
-						<Border Classes="panel" Margin="0,0,0,8">
-							<StackPanel Spacing="6">
-								<TextBlock Classes="header" Text="{Binding Name}" />
-
-								<DataGrid ItemsSource="{Binding Properties}"
-								          AutoGenerateColumns="False"
-								          CanUserResizeColumns="True"
-								          CanUserReorderColumns="False"
-								          CanUserSortColumns="False"
-								          HeadersVisibility="Column"
-								          GridLinesVisibility="Horizontal"
-								          IsReadOnly="True"
-								          Background="Transparent"
-								          BorderThickness="0"
-								          x:CompileBindings="True">
-									<DataGrid.Columns>
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.Name}"
-										                        Width="Auto"
-										                        MinWidth="120">
-											<DataGridTemplateColumn.CellTemplate>
-												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
-													<StackPanel Margin="6,2"
-													            Orientation="Horizontal"
-													            Spacing="6"
-													            VerticalAlignment="Center">
-														<TextBlock Text="{Binding Name}"
-														           VerticalAlignment="Center" />
-														<Border Classes="badge"
-														        IsVisible="{Binding IsReadOnly}">
-															<TextBlock Classes="caption"
-															           Text="{DynamicResource String.Property.ReadOnlyBadge}" />
-														</Border>
-													</StackPanel>
-												</DataTemplate>
-											</DataGridTemplateColumn.CellTemplate>
-										</DataGridTemplateColumn>
-
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.Type}"
-										                        Width="Auto"
-										                        MinWidth="64">
-											<DataGridTemplateColumn.CellTemplate>
-												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
-													<Border Margin="6,2"
-													        Classes="badge"
-													        HorizontalAlignment="Left"
-													        VerticalAlignment="Center">
-														<TextBlock Classes="caption"
-														           Text="{Binding Type}" />
-													</Border>
-												</DataTemplate>
-											</DataGridTemplateColumn.CellTemplate>
-										</DataGridTemplateColumn>
-
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.Current}"
-										                        Width="Auto"
-										                        MinWidth="80">
-											<DataGridTemplateColumn.CellTemplate>
-												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
-													<TextBlock Margin="6,2"
-													           VerticalAlignment="Center"
-													           Text="{Binding CurrentValueText.Value}" />
-												</DataTemplate>
-											</DataGridTemplateColumn.CellTemplate>
-										</DataGridTemplateColumn>
-
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.Edit}"
-										                        Width="130"
-										                        MinWidth="96">
-											<DataGridTemplateColumn.CellTemplate>
-												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
-													<TextBox Margin="4,2"
-													         Classes="compact"
-													         IsReadOnly="{Binding IsReadOnly}"
-													         Text="{Binding EditValueText.Value}" />
-												</DataTemplate>
-											</DataGridTemplateColumn.CellTemplate>
-										</DataGridTemplateColumn>
-
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.Actions}"
-										                        Width="Auto"
-										                        MinWidth="112">
-											<DataGridTemplateColumn.CellTemplate>
-												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
-													<StackPanel Margin="4,2"
-													            Orientation="Horizontal"
-													            Spacing="4"
-													            VerticalAlignment="Center">
-														<Button Classes="compact"
-														        Content="{DynamicResource String.Property.Read}"
-														        Command="{Binding ReadCommand}" />
-														<Button Classes="compact"
-														        Content="{DynamicResource String.Property.Write}"
-														        IsEnabled="{Binding !IsReadOnly}"
-														        Command="{Binding WriteCommand}" />
-													</StackPanel>
-												</DataTemplate>
-											</DataGridTemplateColumn.CellTemplate>
-										</DataGridTemplateColumn>
-
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.Stream}"
-										                        Width="Auto"
-										                        MinWidth="56">
-											<DataGridTemplateColumn.CellTemplate>
-												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
-													<CheckBox Margin="4,2"
-													          HorizontalAlignment="Center"
-													          VerticalAlignment="Center"
-													          MinWidth="0"
-													          MinHeight="0"
-													          Padding="0"
-													          IsChecked="{Binding IsSubscribed.Value}" />
-												</DataTemplate>
-											</DataGridTemplateColumn.CellTemplate>
-										</DataGridTemplateColumn>
-
-										<DataGridTemplateColumn Header="{DynamicResource String.Property.Header.PeriodMs}"
-										                        Width="84"
-										                        MinWidth="68">
-											<DataGridTemplateColumn.CellTemplate>
-												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
-													<TextBox Margin="4,2"
-													         Classes="compact"
-													         ToolTip.Tip="{DynamicResource String.Property.PeriodTooltip}"
-													         Text="{Binding PeriodMs.Value}" />
-												</DataTemplate>
-											</DataGridTemplateColumn.CellTemplate>
-										</DataGridTemplateColumn>
-
-										<DataGridTemplateColumn Header=""
-										                        Width="Auto"
-										                        MinWidth="68">
-											<DataGridTemplateColumn.CellTemplate>
-												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
-													<Button Margin="4,2"
-													        Classes="compact"
-													        VerticalAlignment="Center"
-													        Content="{DynamicResource String.Property.ApplyStream}"
-													        Command="{Binding ApplyStreamCommand}" />
-												</DataTemplate>
-											</DataGridTemplateColumn.CellTemplate>
-										</DataGridTemplateColumn>
-
-										<DataGridTemplateColumn Header=""
-										                        Width="*"
-										                        MinWidth="80">
-											<DataGridTemplateColumn.CellTemplate>
-												<DataTemplate x:DataType="vm:IPropertyItemViewModel">
-													<TextBlock Margin="6,2"
-													           Classes="error"
-													           VerticalAlignment="Center"
-													           TextTrimming="CharacterEllipsis"
-													           Text="{Binding ErrorMessage.Value}" />
-												</DataTemplate>
-											</DataGridTemplateColumn.CellTemplate>
-										</DataGridTemplateColumn>
-									</DataGrid.Columns>
-								</DataGrid>
-							</StackPanel>
-						</Border>
-					</DataTemplate>
-				</ItemsControl.ItemTemplate>
-			</ItemsControl>
-		</ScrollViewer>
+		<!-- Waveform windows list -->
+		<Border Grid.Row="3" Classes="panel" Margin="0,0,0,8">
+			<Grid RowDefinitions="Auto,*">
+				<TextBlock Grid.Row="0"
+				           Margin="0,0,0,6"
+				           Classes="header"
+				           Text="{DynamicResource String.Main.WaveformWindowsHeader}" />
+				<ScrollViewer Grid.Row="1">
+					<ItemsControl ItemsSource="{Binding WaveformWindows.Value}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="m:WaveformWindowConfig">
+								<Border Classes="badge"
+								        Margin="0,0,0,6"
+								        Padding="8,6"
+								        HorizontalAlignment="Stretch">
+									<Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+										<TextBlock Grid.Column="0"
+										           Margin="0,0,8,0"
+										           FontWeight="SemiBold"
+										           VerticalAlignment="Center"
+										           Text="{Binding Title}" />
+										<TextBlock Grid.Column="1"
+										           Margin="0,0,8,0"
+										           Classes="caption"
+										           VerticalAlignment="Center"
+										           TextTrimming="CharacterEllipsis"
+										           Text="{Binding Id}" />
+										<StackPanel Grid.Column="2"
+										            Margin="0,0,12,0"
+										            Orientation="Horizontal"
+										            Spacing="4"
+										            VerticalAlignment="Center">
+											<TextBlock Classes="caption"
+											           Text="{DynamicResource String.Main.StreamCountLabel}" />
+											<TextBlock Classes="caption"
+											           Text="{Binding StreamIds.Length}" />
+										</StackPanel>
+										<Button Grid.Column="3"
+										        Margin="0,0,6,0"
+										        Classes="compact"
+										        Content="{DynamicResource String.Main.OpenWindow}"
+										        Click="OnOpenWaveformItemClick" />
+										<Button Grid.Column="4"
+										        Classes="compact"
+										        Content="{DynamicResource String.Main.RemoveWindow}"
+										        Click="OnRemoveWaveformItemClick" />
+									</Grid>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</ScrollViewer>
+			</Grid>
+		</Border>
 
 		<!-- Status bar -->
-		<Border Grid.Row="3" Classes="panel" Padding="8,4">
+		<Border Grid.Row="4" Classes="panel" Padding="8,4">
 			<TextBlock Classes="caption"
 			           Text="{Binding StatusMessage.Value}" />
 		</Border>
