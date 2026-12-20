@@ -19,6 +19,7 @@ public interface IPropertyWindowViewModel : IDisposable
 	IReadOnlyBindableReactiveProperty<bool> CanUndo { get; }
 	IReadOnlyBindableReactiveProperty<bool> CanRedo { get; }
 	IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
+	BindableReactiveProperty<string> SearchQuery { get; }
 	ReactiveCommand<Unit> DiscoverCommand { get; }
 	ReactiveCommand<Unit> UndoCommand { get; }
 	ReactiveCommand<Unit> RedoCommand { get; }

@@ -61,6 +61,7 @@
 	<x:String x:Key="String.Property.ExportTemplate">Export Template</x:String>
 	<x:String x:Key="String.Property.EditMapping">Instance Settings</x:String>
 	<x:String x:Key="String.Property.EnumRules">Enum Rules</x:String>
+	<x:String x:Key="String.Property.SearchPlaceholder">Filter properties...</x:String>
 
 	<x:String x:Key="String.Mapping.Title">Instance Settings</x:String>
 	<x:String x:Key="String.Mapping.TemplateNameLabel">Template Name</x:String>

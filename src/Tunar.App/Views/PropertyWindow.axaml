@@ -17,23 +17,31 @@
 	<Grid RowDefinitions="Auto,*,Auto" Margin="10">
 		<!-- Toolbar -->
 		<Border Grid.Row="0" Classes="panel" Margin="0,0,0,8">
-			<WrapPanel Orientation="Horizontal">
-				<Button Classes="compact accent"
-				        Margin="0,0,12,0"
-				        Content="{DynamicResource String.Toolbar.Discover}"
-				        Command="{Binding DiscoverCommand}" />
-				<Button Classes="compact"
-				        Margin="0,0,6,0"
-				        Content="{DynamicResource String.Toolbar.Undo}"
-				        Command="{Binding UndoCommand}" />
-				<Button Classes="compact"
-				        Margin="0,0,12,0"
-				        Content="{DynamicResource String.Toolbar.Redo}"
-				        Command="{Binding RedoCommand}" />
-				<Button Classes="compact"
-				        Content="{DynamicResource String.Property.EnumRules}"
-				        Command="{Binding OpenEnumRulesCommand}" />
-			</WrapPanel>
+			<Grid ColumnDefinitions="*,240">
+				<WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+					<Button Classes="compact accent"
+					        Margin="0,0,12,0"
+					        Content="{DynamicResource String.Toolbar.Discover}"
+					        Command="{Binding DiscoverCommand}" />
+					<Button Classes="compact"
+					        Margin="0,0,6,0"
+					        Content="{DynamicResource String.Toolbar.Undo}"
+					        Command="{Binding UndoCommand}" />
+					<Button Classes="compact"
+					        Margin="0,0,12,0"
+					        Content="{DynamicResource String.Toolbar.Redo}"
+					        Command="{Binding RedoCommand}" />
+					<Button Classes="compact"
+					        Content="{DynamicResource String.Property.EnumRules}"
+					        Command="{Binding OpenEnumRulesCommand}" />
+				</WrapPanel>
+				<TextBox Grid.Column="1"
+				         Classes="compact"
+				         VerticalAlignment="Center"
+				         PlaceholderText="{DynamicResource String.Property.SearchPlaceholder}"
+				         Text="{Binding SearchQuery.Value, Mode=TwoWay}"
+						 />
+			</Grid>
 		</Border>
 
 		<!-- Collapsible instances and property editor -->

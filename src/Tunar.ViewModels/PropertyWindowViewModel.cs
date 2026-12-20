@@ -33,6 +33,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 	readonly Subject<string?> statusStream = new();
 	readonly Subject<IMappingEditorViewModel> mappingEditorRequested = new();
 	readonly Subject<IEnumRulesEditorViewModel> enumRulesEditorRequested = new();
+	ImmutableArray<InstanceViewModel> allInstances = [];
 
 	public PropertyWindowViewModel(
 		ITuningService tuningService,
@@ -65,20 +66,35 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			.ToReadOnlyBindableReactiveProperty(editHistory.CanRedo)
 			.AddTo(disposables);
 
+		SearchQuery = new BindableReactiveProperty<string>(string.Empty).AddTo(disposables);
+
 		DiscoverCommand = new ReactiveCommand<Unit>().AddTo(disposables);
 		var discoverResults = DiscoverCommand
 			.SelectAwait(DiscoverCoreAsync, AwaitOperation.Drop)
 			.Where(static result => result.HasValue)
 			.Select(static result => result!.Value)
-			.Publish();
-
-		ImmutableArray<InstanceViewModel> previousInstances = [];
-		Instances = discoverResults
 			.Do(onNext: next =>
 			{
-				DisposeInstanceItems(previousInstances);
-				previousInstances = next;
+				DisposeInstanceItems(allInstances);
+				allInstances = next;
 			})
+			.Publish();
+
+		var debouncedQuery = SearchQuery
+			.Debounce(TimeSpan.FromMilliseconds(120))
+			.Prepend(string.Empty);
+
+		var filteredInstances = Observable
+			.CombineLatest(
+				discoverResults,
+				debouncedQuery,
+				workspace.MappingsChanged.Prepend(Unit.Default),
+				static (source, query, _) => (source, query))
+			.ObserveOnThreadPool()
+			.Select(static tuple => FilterInstances(tuple.source, tuple.query))
+			.ObserveOnCurrentSynchronizationContext(); // FIXME: 这里使用了一种比较反模式的调度方式. 需要后续统一其他调度方式, 使用更正统的依赖注入SynchronizeContext.
+
+		Instances = filteredInstances
 			.ToReadOnlyBindableReactiveProperty([])
 			.AddTo(disposables);
 
@@ -129,6 +145,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 	public IReadOnlyBindableReactiveProperty<bool> CanUndo { get; }
 	public IReadOnlyBindableReactiveProperty<bool> CanRedo { get; }
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
+	public BindableReactiveProperty<string> SearchQuery { get; }
 	public ReactiveCommand<Unit> DiscoverCommand { get; }
 	public ReactiveCommand<Unit> UndoCommand { get; }
 	public ReactiveCommand<Unit> RedoCommand { get; }
@@ -143,15 +160,55 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 
 	public void Dispose()
 	{
-		DisposeInstanceItems(Instances.Value);
+		DisposeInstanceItems(allInstances);
+		allInstances = [];
 		disposables.Dispose();
 	}
 
 	PropertyItemViewModel? FindPropertyItem(PropertyRef target)
-		=> Instances.Value
+		=> allInstances
 			.SelectMany(static inst => inst.Properties)
 			.OfType<PropertyItemViewModel>()
 			.FirstOrDefault(item => item.Target == target);
+
+	static ImmutableArray<InstanceViewModel> FilterInstances(
+		ImmutableArray<InstanceViewModel> source,
+		string query)
+	{
+		string trimmed = query.Trim();
+		if (string.IsNullOrEmpty(trimmed))
+		{
+			return source;
+		}
+
+		var builder = ImmutableArray.CreateBuilder<InstanceViewModel>(source.Length);
+		foreach (var instance in source)
+		{
+			if (instance.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase)
+				|| instance.DisplayName.Value.Contains(
+					trimmed,
+					StringComparison.OrdinalIgnoreCase))
+			{
+				builder.Add(instance);
+				continue;
+			}
+
+			var matchingProps = instance.Properties
+				.Where(prop =>
+					prop.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase)
+					|| prop.DisplayName.Value.Contains(
+						trimmed,
+						StringComparison.OrdinalIgnoreCase))
+				.ToImmutableArray();
+
+			if (matchingProps.Length > 0)
+			{
+				builder.Add(instance with { Properties = matchingProps });
+			}
+		}
+
+		return builder.ToImmutable();
+	}
 
 	static void DisposeInstanceItems(ImmutableArray<InstanceViewModel> list)
 	{
@@ -167,7 +224,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 
 	void OpenMappingEditor(string instanceName)
 	{
-		var instance = Instances.Value.FirstOrDefault(item => item.Name == instanceName);
+		var instance = allInstances.FirstOrDefault(item => item.Name == instanceName);
 		if (instance is null)
 		{
 			return;

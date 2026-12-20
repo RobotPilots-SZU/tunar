@@ -475,6 +475,44 @@ public sealed class ViewModelsTests
 		Assert.Equal<string>(["Idle", "Torque", "Velocity"], motorRightMode.EnumOptions.Value);
 	}
 
+	[Fact]
+	public async Task PropertyWindowSearchFiltersByNameAndAliasAndHidesEmptyInstances()
+	{
+		var service = new FakeTuningService();
+		var history = new PropertyEditHistory();
+		using var workspace = new TuningWorkspaceService();
+		using var propertyVm = new PropertyWindowViewModel(service, history, workspace);
+
+		propertyVm.DiscoverCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => propertyVm.Instances.Value.Length == 1);
+		Assert.Equal(2, propertyVm.Instances.Value[0].Properties.Length);
+
+		// Filter by raw property name
+		propertyVm.SearchQuery.Value = "freq";
+		await WaitUntilAsync(
+			() => propertyVm.Instances.Value.Length == 1
+				&& propertyVm.Instances.Value[0].Properties.Length == 1);
+		Assert.Equal("freq", propertyVm.Instances.Value[0].Properties[0].Name);
+
+		// Filter by property alias
+		workspace.SetPropertyAlias("wave", "out", "Voltage");
+		propertyVm.SearchQuery.Value = "volt";
+		await WaitUntilAsync(
+			() => propertyVm.Instances.Value.Length == 1
+				&& propertyVm.Instances.Value[0].Properties.Length == 1
+				&& propertyVm.Instances.Value[0].Properties[0].Name == "out");
+
+		// No match hides instance entirely
+		propertyVm.SearchQuery.Value = "no_such_field";
+		await WaitUntilAsync(() => propertyVm.Instances.Value.IsEmpty);
+
+		// Clearing restores full list
+		propertyVm.SearchQuery.Value = string.Empty;
+		await WaitUntilAsync(
+			() => propertyVm.Instances.Value.Length == 1
+				&& propertyVm.Instances.Value[0].Properties.Length == 2);
+	}
+
 	static async Task WaitUntilAsync(Func<bool> predicate, int timeoutMs = 2000)
 	{
 		var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);

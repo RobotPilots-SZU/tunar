@@ -42,8 +42,8 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 			waveDisplayName,
 			[.. properties.Cast<IPropertyItemViewModel>()]);
 
-		instances = new BindableReactiveProperty<ImmutableArray<InstanceViewModel>>(
-			[waveInstance]);
+		SearchQuery = new BindableReactiveProperty<string>(string.Empty);
+		instances = new BindableReactiveProperty<ImmutableArray<InstanceViewModel>>([waveInstance]);
 
 		DiscoverCommand = new ReactiveCommand<Unit>();
 		_ = DiscoverCommand.Subscribe(_ => statusMessage.Value = "Discovered 1 instance (wave)")
@@ -101,6 +101,8 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 	public IReadOnlyBindableReactiveProperty<bool> CanRedo => canRedo;
 
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage => statusMessage;
+
+	public BindableReactiveProperty<string> SearchQuery { get; }
 
 	public ReactiveCommand<Unit> DiscoverCommand { get; }
 
@@ -175,6 +177,7 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 
 		properties.Clear();
 		waveDisplayName.Dispose();
+		SearchQuery.Dispose();
 		instances.Dispose();
 		canUndo.Dispose();
 		canRedo.Dispose();
