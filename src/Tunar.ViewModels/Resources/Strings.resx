@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="ConnectionHostEmpty" xml:space="preserve">
+		<value>Host cannot be empty</value>
+	</data>
+	<data name="ConnectionPortOutOfRange" xml:space="preserve">
+		<value>Port must be between 1 and 65535</value>
+	</data>
+	<data name="ValueEmpty" xml:space="preserve">
+		<value>Value cannot be empty</value>
+	</data>
+	<data name="ValueInvalidF32" xml:space="preserve">
+		<value>Expected a 32-bit floating-point value</value>
+	</data>
+	<data name="ValueInvalidI32" xml:space="preserve">
+		<value>Expected a signed 32-bit integer value</value>
+	</data>
+	<data name="ValueInvalidU32" xml:space="preserve">
+		<value>Expected an unsigned 32-bit integer value</value>
+	</data>
+	<data name="ValueInvalidBool" xml:space="preserve">
+		<value>Expected 'true' or 'false'</value>
+	</data>
+	<data name="ValueInvalidEnum8" xml:space="preserve">
+		<value>Expected an unsigned 8-bit integer value (0-255)</value>
+	</data>
+	<data name="ValueUnsupportedType" xml:space="preserve">
+		<value>Unsupported property type: {0}</value>
+	</data>
+	<data name="DiscoverCompleted" xml:space="preserve">
+		<value>Discovered {0} instance(s)</value>
+	</data>
+	<data name="StreamingEnabled" xml:space="preserve">
+		<value>Streaming enabled</value>
+	</data>
+	<data name="StreamingPaused" xml:space="preserve">
+		<value>Streaming paused</value>
+	</data>
+	<data name="PresetSaved" xml:space="preserve">
+		<value>Saved preset to {0}</value>
+	</data>
+	<data name="PresetLoaded" xml:space="preserve">
+		<value>Loaded preset from {0}</value>
+	</data>
+</root>

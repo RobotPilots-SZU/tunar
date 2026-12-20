@@ -1,9 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <RootNamespace>Tunar.ViewModels</RootNamespace>
-  </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\Tunar.Core\Tunar.Core.csproj" />
-    <ProjectReference Include="..\Tunar.ViewModels.Abstractions\Tunar.ViewModels.Abstractions.csproj" />
-  </ItemGroup>
+	<PropertyGroup>
+		<RootNamespace>Tunar.ViewModels</RootNamespace>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Jab" PrivateAssets="All" OutputItemType="Analyzer" />
+		<PackageReference Include="R3" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Tunar.Models\Tunar.Models.csproj" />
+		<ProjectReference Include="..\Tunar.Core\Tunar.Core.csproj" />
+		<ProjectReference Include="..\Tunar.ViewModels.Abstractions\Tunar.ViewModels.Abstractions.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+		<EmbeddedResource Update="Resources/Strings.resx">
+			<Generator>MSBuild:Compile</Generator>
+			<StronglyTypedFileName>$(IntermediateOutputPath)Strings.g.cs</StronglyTypedFileName>
+			<StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+			<StronglyTypedNamespace>Tunar.ViewModels.Resources</StronglyTypedNamespace>
+			<StronglyTypedClassName>Strings</StronglyTypedClassName>
+			<PublicClass>true</PublicClass>
+		</EmbeddedResource>
+	</ItemGroup>
 </Project>
