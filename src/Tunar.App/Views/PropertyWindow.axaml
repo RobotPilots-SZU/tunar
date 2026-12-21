@@ -68,8 +68,8 @@
 									<Button Grid.Column="3"
 									        Classes="compact"
 									        Margin="0,0,6,0"
-									        Content="{DynamicResource String.Property.EditMapping}"
-									        Click="OnEditMappingClick" />
+									        Content="{DynamicResource String.Property.InstanceSetting}"
+									        Click="OnInstanceSettingClick" />
 									<Button Grid.Column="4"
 									        Classes="compact"
 									        Margin="0,0,6,0"

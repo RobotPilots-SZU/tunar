@@ -34,7 +34,7 @@ public sealed class PropertyMappingEntryViewModel : IPropertyMappingEntryViewMod
 	public void Dispose() => disposables.Dispose();
 }
 
-public sealed class MappingEditorViewModel : IMappingEditorViewModel
+public sealed class InstanceSettingViewModel : IInstanceSettingViewModel
 {
 	static readonly CompositeFormat InvalidEnumEntryFormat =
 		CompositeFormat.Parse(Strings.MappingInvalidEnumEntry);
@@ -44,7 +44,7 @@ public sealed class MappingEditorViewModel : IMappingEditorViewModel
 	readonly Subject<string?> errorStream = new();
 	readonly Subject<Unit> saved = new();
 
-	public MappingEditorViewModel(
+	public InstanceSettingViewModel(
 		InstanceViewModel instance,
 		MappingStoreService mappingStore)
 	{

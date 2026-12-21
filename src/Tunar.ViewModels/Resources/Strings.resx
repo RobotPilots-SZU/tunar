@@ -105,7 +105,7 @@
 	<data name="NoTemplateToExport" xml:space="preserve">
 		<value>No template bound to instance {0}</value>
 	</data>
-	<data name="MappingEditorTitleDesign" xml:space="preserve">
+	<data name="InstanceSettingTitleDesign" xml:space="preserve">
 		<value>Instance Settings (Design)</value>
 	</data>
 	<data name="MappingTemplateNameEmpty" xml:space="preserve">

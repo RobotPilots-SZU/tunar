@@ -30,10 +30,10 @@ public partial class PropertyWindow : Window
 			Title = Strings.PropertyWindowTitleDesign;
 		}
 
-		_ = viewModel.MappingEditorRequested
+		_ = viewModel.InstanceSettingRequested
 			.Subscribe(editorVm => Dispatcher.UIThread.Post(() =>
 			{
-				var dialog = new MappingEditorWindow(editorVm);
+				var dialog = new InstanceSettingWindow(editorVm);
 				_ = dialog.ShowDialog(this);
 			}))
 			.AddTo(disposables);
@@ -49,12 +49,11 @@ public partial class PropertyWindow : Window
 		Closed += (_, _) => disposables.Dispose();
 	}
 
-	// FIXME: 历史遗留. 目前对应 `InstanceSetting`
-	void OnEditMappingClick(object? sender, RoutedEventArgs e)
+	void OnInstanceSettingClick(object? sender, RoutedEventArgs e)
 	{
 		if (sender is Button { DataContext: InstanceViewModel instance })
 		{
-			viewModel.EditMappingCommand.Execute(instance.Name);
+			viewModel.InstanceSettingCommand.Execute(instance.Name);
 		}
 	}
 

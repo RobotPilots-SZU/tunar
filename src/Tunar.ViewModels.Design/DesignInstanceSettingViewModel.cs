@@ -25,18 +25,18 @@ public sealed class DesignPropertyMappingEntryViewModel(
 	}
 }
 
-public sealed class DesignMappingEditorViewModel : IMappingEditorViewModel
+public sealed class DesignInstanceSettingViewModel : IInstanceSettingViewModel
 {
 	readonly BindableReactiveProperty<string?> errorMessage = new(null);
 	readonly Subject<Unit> saved = new();
 	DisposableBag disposables;
 
-	public DesignMappingEditorViewModel()
+	public DesignInstanceSettingViewModel()
 		: this("wave")
 	{
 	}
 
-	public DesignMappingEditorViewModel(string instanceName)
+	public DesignInstanceSettingViewModel(string instanceName)
 	{
 		InstanceName = instanceName;
 		TemplateName = new BindableReactiveProperty<string>("WaveGen");

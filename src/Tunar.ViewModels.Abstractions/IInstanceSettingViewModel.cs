@@ -14,7 +14,7 @@ public interface IPropertyMappingEntryViewModel
 	BindableReactiveProperty<string> EnumLabelsText { get; }
 }
 
-public interface IMappingEditorViewModel : IDisposable
+public interface IInstanceSettingViewModel : IDisposable
 {
 	string InstanceName { get; }
 	BindableReactiveProperty<string> TemplateName { get; }

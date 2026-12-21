@@ -106,7 +106,7 @@ public sealed class EnumRulesEditorViewModel : IEnumRulesEditorViewModel
 			.Select(rule => (IEnumRuleEntryViewModel)new EnumRuleEntryViewModel(
 				rule.RuleName,
 				string.Join(Environment.NewLine, rule.Patterns),
-				MappingEditorViewModel.FormatEnumLabels(rule.EnumLabels),
+				InstanceSettingViewModel.FormatEnumLabels(rule.EnumLabels),
 				RemoveRule,
 				NotifyEdited))];
 
@@ -161,7 +161,7 @@ public sealed class EnumRulesEditorViewModel : IEnumRulesEditorViewModel
 				.Where(static line => line.Length > 0)
 				.ToImmutableArray();
 
-			if (!MappingEditorViewModel.TryParseEnumLabels(
+			if (!InstanceSettingViewModel.TryParseEnumLabels(
 				ruleName,
 				entry.EnumLabelsText.Value,
 				out var enumLabels,

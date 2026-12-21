@@ -59,7 +59,7 @@
 	<x:String x:Key="String.Property.WindowTooltip">Target waveform window id (moves stream if assigned elsewhere)</x:String>
 	<x:String x:Key="String.Property.ImportTemplate">Import Template</x:String>
 	<x:String x:Key="String.Property.ExportTemplate">Export Template</x:String>
-	<x:String x:Key="String.Property.EditMapping">Instance Settings</x:String>
+	<x:String x:Key="String.Property.InstanceSetting">Instance Settings</x:String>
 	<x:String x:Key="String.Property.EnumRules">Enum Rules</x:String>
 	<x:String x:Key="String.Property.SearchPlaceholder">Filter properties...</x:String>
 

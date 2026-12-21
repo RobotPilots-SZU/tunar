@@ -15,7 +15,7 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 	readonly BindableReactiveProperty<bool> canRedo = new(false);
 	readonly BindableReactiveProperty<string?> statusMessage = new("Design mode");
 	readonly List<DesignPropertyItemViewModel> properties;
-	readonly Subject<IMappingEditorViewModel> mappingEditorRequested = new();
+	readonly Subject<IInstanceSettingViewModel> instanceSettingRequested = new();
 	readonly Subject<IEnumRulesEditorViewModel> enumRulesEditorRequested = new();
 	DisposableBag disposables;
 
@@ -75,9 +75,9 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 			statusMessage.Value = $"Exported template from {req.InstanceName} (mock)")
 			.AddTo(ref disposables);
 
-		EditMappingCommand = new ReactiveCommand<string>();
-		_ = EditMappingCommand.Subscribe(name =>
-			mappingEditorRequested.OnNext(new DesignMappingEditorViewModel(name)))
+		InstanceSettingCommand = new ReactiveCommand<string>();
+		_ = InstanceSettingCommand.Subscribe(name =>
+			instanceSettingRequested.OnNext(new DesignInstanceSettingViewModel(name)))
 			.AddTo(ref disposables);
 
 		OpenEnumRulesCommand = new ReactiveCommand<Unit>();
@@ -114,10 +114,10 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 
 	public ReactiveCommand<TemplateFileRequest> ExportTemplateCommand { get; }
 
-	public ReactiveCommand<string> EditMappingCommand { get; }
+	public ReactiveCommand<string> InstanceSettingCommand { get; }
 
-	public Observable<IMappingEditorViewModel> MappingEditorRequested
-		=> mappingEditorRequested;
+	public Observable<IInstanceSettingViewModel> InstanceSettingRequested
+		=> instanceSettingRequested;
 
 	public ReactiveCommand<Unit> OpenEnumRulesCommand { get; }
 
@@ -165,9 +165,9 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 		RedoCommand.Dispose();
 		ImportTemplateCommand.Dispose();
 		ExportTemplateCommand.Dispose();
-		EditMappingCommand.Dispose();
+		InstanceSettingCommand.Dispose();
 		OpenEnumRulesCommand.Dispose();
-		mappingEditorRequested.Dispose();
+		instanceSettingRequested.Dispose();
 		enumRulesEditorRequested.Dispose();
 
 		foreach (var prop in properties)

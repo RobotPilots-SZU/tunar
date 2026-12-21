@@ -34,7 +34,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 	readonly WorkspaceSignals signals;
 	readonly CompositeDisposable disposables = [];
 	readonly Subject<string?> statusStream = new();
-	readonly Subject<IMappingEditorViewModel> mappingEditorRequested = new();
+	readonly Subject<IInstanceSettingViewModel> instanceSettingRequested = new();
 	readonly Subject<IEnumRulesEditorViewModel> enumRulesEditorRequested = new();
 	ImmutableArray<InstanceViewModel> allInstances = [];
 
@@ -54,7 +54,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 		this.signals = signals;
 
 		_ = statusStream.AddTo(disposables);
-		_ = mappingEditorRequested.AddTo(disposables);
+		_ = instanceSettingRequested.AddTo(disposables);
 		_ = enumRulesEditorRequested.AddTo(disposables);
 
 		StatusMessage = statusStream
@@ -131,9 +131,9 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			.SubscribeAwait(ExportTemplateAsync, AwaitOperation.Drop)
 			.AddTo(disposables);
 
-		EditMappingCommand = new ReactiveCommand<string>().AddTo(disposables);
-		_ = EditMappingCommand
-			.Subscribe(OpenMappingEditor)
+		InstanceSettingCommand = new ReactiveCommand<string>().AddTo(disposables);
+		_ = InstanceSettingCommand
+			.Subscribe(OpenInstanceSetting)
 			.AddTo(disposables);
 
 		OpenEnumRulesCommand = new ReactiveCommand<Unit>().AddTo(disposables);
@@ -160,9 +160,9 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 	public ReactiveCommand<Unit> RedoCommand { get; }
 	public ReactiveCommand<TemplateFileRequest> ImportTemplateCommand { get; }
 	public ReactiveCommand<TemplateFileRequest> ExportTemplateCommand { get; }
-	public ReactiveCommand<string> EditMappingCommand { get; }
-	public Observable<IMappingEditorViewModel> MappingEditorRequested
-		=> mappingEditorRequested;
+	public ReactiveCommand<string> InstanceSettingCommand { get; }
+	public Observable<IInstanceSettingViewModel> InstanceSettingRequested
+		=> instanceSettingRequested;
 	public ReactiveCommand<Unit> OpenEnumRulesCommand { get; }
 	public Observable<IEnumRulesEditorViewModel> EnumRulesEditorRequested
 		=> enumRulesEditorRequested;
@@ -231,7 +231,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 		}
 	}
 
-	void OpenMappingEditor(string instanceName)
+	void OpenInstanceSetting(string instanceName)
 	{
 		var instance = allInstances.FirstOrDefault(item => item.Name == instanceName);
 		if (instance is null)
@@ -239,7 +239,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			return;
 		}
 
-		var editor = new MappingEditorViewModel(instance, mappingStore);
+		var editor = new InstanceSettingViewModel(instance, mappingStore);
 		_ = editor.Saved
 			.Subscribe(_ => statusStream.OnNext(string.Format(
 				CultureInfo.CurrentCulture,
@@ -247,7 +247,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 				editor.TemplateName.Value,
 				editor.InstanceName)))
 			.AddTo(disposables);
-		mappingEditorRequested.OnNext(editor);
+		instanceSettingRequested.OnNext(editor);
 	}
 
 	void OpenEnumRulesEditor()

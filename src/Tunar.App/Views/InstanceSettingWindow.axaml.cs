@@ -9,23 +9,23 @@ using Tunar.ViewModels.Resources;
 
 namespace Tunar.App.Views;
 
-public partial class MappingEditorWindow : Window
+public partial class InstanceSettingWindow : Window
 {
 	readonly CompositeDisposable disposables = [];
 
-	public MappingEditorWindow()
+	public InstanceSettingWindow()
 	{
 		InitializeComponent();
 	}
 
-	public MappingEditorWindow(IMappingEditorViewModel viewModel) : this()
+	public InstanceSettingWindow(IInstanceSettingViewModel viewModel) : this()
 	{
 		DataContext = viewModel;
 		_ = viewModel.AddTo(disposables);
 
 		if (App.UseDesignMode)
 		{
-			Title = Strings.MappingEditorTitleDesign;
+			Title = Strings.InstanceSettingTitleDesign;
 		}
 
 		_ = viewModel.Saved

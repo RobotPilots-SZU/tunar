@@ -401,7 +401,7 @@ public sealed class ViewModelsTests
 	}
 
 	[Fact]
-	public async Task MappingEditorViewModelValidatesAndSavesTemplateToWorkspace()
+	public async Task InstanceSettingViewModelValidatesAndSavesTemplateToWorkspace()
 	{
 		var service = new FakeTuningService();
 		var history = new PropertyEditHistory();
@@ -437,7 +437,7 @@ public sealed class ViewModelsTests
 			instance.DisplayName,
 			[.. instance.Properties, modeItem]);
 
-		using var editor = new MappingEditorViewModel(editorInstance, mappingStore);
+		using var editor = new InstanceSettingViewModel(editorInstance, mappingStore);
 		int savedCount = 0;
 		using var subSaved = editor.Saved.Subscribe(_ => savedCount++);
 
@@ -466,7 +466,7 @@ public sealed class ViewModelsTests
 
 	[Fact]
 	// 测试 单一事实 与 多个双向绑定 ViewModel 的同步逻辑
-	public void MappingEditorViewModelSyncsWithStoreWhenIdleAndPreservesLocalEdits()
+	public void InstanceSettingViewModelSyncsWithStoreWhenIdleAndPreservesLocalEdits()
 	{
 		var service = new FakeTuningService();
 		var history = new PropertyEditHistory();
@@ -499,7 +499,7 @@ public sealed class ViewModelsTests
 			"wave",
 			freqItem.DisplayName,
 			[freqItem, modeItem]);
-		using var editor = new MappingEditorViewModel(instance, mappingStore);
+		using var editor = new InstanceSettingViewModel(instance, mappingStore);
 
 		// External alias change syncs while idle
 		mappingStore.SetPropertyAlias("wave", "freq", "Output Hz");
