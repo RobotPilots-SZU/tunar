@@ -14,6 +14,7 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 	readonly ICsvExportService csvExportService;
 	readonly WaveformWindowRegistry windowRegistry;
 	readonly StreamSessionService streamSession;
+	readonly MappingStoreService mappingStore;
 	readonly CompositeDisposable disposables = [];
 	readonly Lock sync = new();
 	readonly HashSet<uint> activeStreamIds = [];
@@ -30,12 +31,14 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 		ITuningService tuningService,
 		ICsvExportService csvExportService,
 		WaveformWindowRegistry windowRegistry,
-		StreamSessionService streamSession)
+		StreamSessionService streamSession,
+		MappingStoreService mappingStore)
 	{
 		this.tuningService = tuningService;
 		this.csvExportService = csvExportService;
 		this.windowRegistry = windowRegistry;
 		this.streamSession = streamSession;
+		this.mappingStore = mappingStore;
 
 		_ = titleStream.AddTo(disposables);
 		_ = seriesStream.AddTo(disposables);
@@ -165,7 +168,7 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 
 				if (existingById.TryGetValue(config.StreamId, out var existing)
 					&& existing.PeriodMs == config.PeriodMs
-					&& existing.Label == label)
+					&& existing.Target == config.Target)
 				{
 					builder.Add(existing);
 					continue;
@@ -180,6 +183,7 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 					config,
 					label,
 					tuningService,
+					mappingStore,
 					RemoveSeries));
 			}
 

@@ -7,6 +7,7 @@ namespace Tunar.ViewModels.Design;
 
 public sealed class DesignWaveformSeriesViewModel : IWaveformSeriesViewModel, IDisposable
 {
+	readonly BindableReactiveProperty<string> label;
 	readonly BindableReactiveProperty<bool> enabled = new(true);
 	readonly BindableReactiveProperty<StreamStats> stats;
 	DisposableBag disposables;
@@ -20,7 +21,7 @@ public sealed class DesignWaveformSeriesViewModel : IWaveformSeriesViewModel, ID
 	{
 		StreamId = streamId;
 		Target = target;
-		Label = label;
+		this.label = new BindableReactiveProperty<string>(label);
 		PeriodMs = periodMs;
 		stats = new BindableReactiveProperty<StreamStats>(new StreamStats(streamId, 0, 0, 0));
 
@@ -36,7 +37,7 @@ public sealed class DesignWaveformSeriesViewModel : IWaveformSeriesViewModel, ID
 
 	public PropertyRef Target { get; }
 
-	public string Label { get; }
+	public IReadOnlyBindableReactiveProperty<string> Label => label;
 
 	public uint PeriodMs { get; }
 
@@ -53,6 +54,7 @@ public sealed class DesignWaveformSeriesViewModel : IWaveformSeriesViewModel, ID
 	{
 		disposables.Dispose();
 		RemoveCommand.Dispose();
+		label.Dispose();
 		enabled.Dispose();
 		stats.Dispose();
 	}

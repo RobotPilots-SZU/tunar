@@ -35,6 +35,14 @@ public partial class WaveformWindow : Window
 		this.viewModel = viewModel;
 		DataContext = viewModel;
 
+		var seriesLabelSubscriptions = new SerialDisposable().AddTo(disposables);
+
+		_ = viewModel.Series
+			.AsObservable()
+			.ObserveOnUIThreadDispatcher()
+			.Subscribe(series => ObserveSeriesLabels(series, seriesLabelSubscriptions))
+			.AddTo(disposables);
+
 		_ = viewModel.Samples
 			.Chunk(TimeSpan.FromMilliseconds(RefreshIntervalMs))
 			.ObserveOnUIThreadDispatcher()
@@ -49,6 +57,32 @@ public partial class WaveformWindow : Window
 		Closed += (_, _) => disposables.Dispose();
 	}
 
+	void ObserveSeriesLabels(
+		System.Collections.Immutable.ImmutableArray<IWaveformSeriesViewModel> series,
+		SerialDisposable seriesLabelSubscriptions)
+	{
+		var subs = new CompositeDisposable();
+		foreach (var item in series)
+		{
+			uint streamId = item.StreamId;
+			_ = item.Label
+				.AsObservable()
+				.ObserveOnUIThreadDispatcher()
+				.Subscribe(label =>
+				{
+					if (loggers.TryGetValue(streamId, out var logger)
+						&& !string.Equals(logger.LegendText, label, StringComparison.Ordinal))
+					{
+						logger.LegendText = label;
+						PlotView.Refresh();
+					}
+				})
+				.AddTo(subs);
+		}
+
+		seriesLabelSubscriptions.Disposable = subs;
+	}
+
 	void ApplySampleBatch(StreamSample[] batch)
 	{
 		if (batch.Length == 0)
@@ -59,6 +93,7 @@ public partial class WaveformWindow : Window
 		foreach (var sample in batch)
 		{
 			var logger = GetOrCreateLogger(sample.StreamId);
+			logger.LegendText = ResolveSeriesLabel(sample.StreamId);
 			double x = sample.TimestampMs / 1000.0;
 			double y = sample.Value.ToNumericDouble();
 			logger.Add(x, y);
@@ -98,7 +133,7 @@ public partial class WaveformWindow : Window
 		{
 			if (item.StreamId == streamId)
 			{
-				return item.Label;
+				return item.Label.Value;
 			}
 		}
 

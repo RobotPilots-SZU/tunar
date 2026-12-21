@@ -47,10 +47,12 @@ public interface ITunarViewModelsModule
 		ITuningService tuningService,
 		ICsvExportService csvExportService,
 		WaveformWindowRegistry windowRegistry,
-		StreamSessionService streamSession)
+		StreamSessionService streamSession,
+		MappingStoreService mappingStore)
 		=> () => new WaveformWindowViewModel(
 			tuningService,
 			csvExportService,
 			windowRegistry,
-			streamSession);
+			streamSession,
+			mappingStore);
 }

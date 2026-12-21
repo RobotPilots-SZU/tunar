@@ -14,12 +14,33 @@ public sealed class WaveformSeriesViewModel : IWaveformSeriesViewModel, IDisposa
 		StreamConfig config,
 		string label,
 		ITuningService tuningService,
+		MappingStoreService mappingStore,
 		Action<IWaveformSeriesViewModel> onRemove)
 	{
 		StreamId = config.StreamId;
 		Target = config.Target;
-		Label = label;
 		PeriodMs = config.PeriodMs;
+
+		int dotIndex = label.IndexOf('.');
+		if (dotIndex > 0 && dotIndex < label.Length - 1)
+		{
+			string instanceName = label[..dotIndex];
+			string propertyName = label[(dotIndex + 1)..];
+			string ResolveLabel()
+				=> $"{mappingStore.GetInstanceDisplayName(instanceName)}."
+					+ $"{mappingStore.GetPropertyDisplayName(instanceName, propertyName)}";
+
+			Label = mappingStore.MappingsChanged
+				.Select(_ => ResolveLabel())
+				.ToReadOnlyBindableReactiveProperty(ResolveLabel())
+				.AddTo(disposables);
+		}
+		else
+		{
+			Label = Observable.Return(label)
+				.ToReadOnlyBindableReactiveProperty(label)
+				.AddTo(disposables);
+		}
 
 		Enabled = Observable
 			.Return(config.Enabled)
@@ -37,7 +58,7 @@ public sealed class WaveformSeriesViewModel : IWaveformSeriesViewModel, IDisposa
 
 	public uint StreamId { get; }
 	public PropertyRef Target { get; }
-	public string Label { get; }
+	public IReadOnlyBindableReactiveProperty<string> Label { get; }
 	public uint PeriodMs { get; }
 	public IReadOnlyBindableReactiveProperty<bool> Enabled { get; }
 	public IReadOnlyBindableReactiveProperty<StreamStats> Stats { get; }

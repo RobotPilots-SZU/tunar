@@ -10,7 +10,7 @@ public interface IWaveformSeriesViewModel
 {
 	uint StreamId { get; }
 	PropertyRef Target { get; }
-	string Label { get; }
+	IReadOnlyBindableReactiveProperty<string> Label { get; }
 	uint PeriodMs { get; }
 	IReadOnlyBindableReactiveProperty<bool> Enabled { get; }
 	IReadOnlyBindableReactiveProperty<StreamStats> Stats { get; }

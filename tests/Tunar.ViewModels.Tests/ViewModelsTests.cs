@@ -83,7 +83,12 @@ public sealed class ViewModelsTests
 				windowRegistry,
 				streamSession,
 				signals),
-			() => new WaveformWindowViewModel(service, csv, windowRegistry, streamSession));
+			() => new WaveformWindowViewModel(
+				service,
+				csv,
+				windowRegistry,
+				streamSession,
+				mappingStore));
 
 		// Multiple subscribers to WaveformWindowRequested must share the single window instance
 		var receivedA = new List<IWaveformWindowViewModel>();
@@ -201,7 +206,12 @@ public sealed class ViewModelsTests
 				windowRegistry,
 				streamSession,
 				signals),
-			() => new WaveformWindowViewModel(service, csv, windowRegistry, streamSession));
+			() => new WaveformWindowViewModel(
+				service,
+				csv,
+				windowRegistry,
+				streamSession,
+				mappingStore));
 
 		IPropertyWindowViewModel? propertyVm = null;
 		using var subProp = vm.PropertyWindowRequested.Subscribe(p => propertyVm = p);
@@ -226,10 +236,16 @@ public sealed class ViewModelsTests
 	{
 		var service = new FakeTuningService();
 		var csv = new FakeCsvExportService();
+		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
 		using var streamSession = new StreamSessionService(windowRegistry);
 		var config = new StreamConfig(1, new PropertyRef(0, 1), 10, true);
-		using var vm = new WaveformWindowViewModel(service, csv, windowRegistry, streamSession)
+		using var vm = new WaveformWindowViewModel(
+				service,
+				csv,
+				windowRegistry,
+				streamSession,
+				mappingStore)
 			.Initialize(new WaveformWindowConfig(1, "Test", [1]), [(config, "wave.out")]);
 
 		var emitted = new List<StreamSample>();
