@@ -49,6 +49,7 @@ public partial class PropertyWindow : Window
 		Closed += (_, _) => disposables.Dispose();
 	}
 
+	// FIXME: 历史遗留. 目前对应 `InstanceSetting`
 	void OnEditMappingClick(object? sender, RoutedEventArgs e)
 	{
 		if (sender is Button { DataContext: InstanceViewModel instance })

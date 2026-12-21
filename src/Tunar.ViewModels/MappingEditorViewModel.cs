@@ -69,7 +69,7 @@ public sealed class MappingEditorViewModel : IMappingEditorViewModel
 			var entry = new PropertyMappingEntryViewModel(
 				prop.Name,
 				prop.Type,
-				mapping?.Alias ?? string.Empty,
+				mappingStore.GetPropertyAlias(InstanceName, prop.Name),
 				FormatEnumLabels(mapping?.EnumLabels));
 			_ = entry.AddTo(disposables);
 			builder.Add(entry);
@@ -82,6 +82,54 @@ public sealed class MappingEditorViewModel : IMappingEditorViewModel
 
 		ErrorMessage = errorStream
 			.ToReadOnlyBindableReactiveProperty(null)
+			.AddTo(disposables);
+
+		var fieldEdits = new List<Observable<Unit>>(2 + Properties.Length * 2)
+		{
+			TemplateName
+				.Skip(1)
+				.Where(text => !string.Equals(
+					text,
+					mappingStore.GetTemplateForInstance(InstanceName)?.TemplateName ?? InstanceName,
+					StringComparison.Ordinal))
+				.Select(static _ => Unit.Default),
+			InstanceAlias
+				.Skip(1)
+				.Where(text => !string.Equals(
+					text,
+					mappingStore.GetTemplateForInstance(InstanceName)?.InstanceAlias ?? string.Empty,
+					StringComparison.Ordinal))
+				.Select(static _ => Unit.Default),
+		};
+
+		foreach (var entry in Properties)
+		{
+			fieldEdits.Add(entry.DisplayAlias
+				.Skip(1)
+				.Where(text => !string.Equals(
+					text,
+					mappingStore.GetPropertyAlias(InstanceName, entry.PropertyName),
+					StringComparison.Ordinal))
+				.Select(static _ => Unit.Default));
+			fieldEdits.Add(entry.EnumLabelsText
+				.Skip(1)
+				.Where(text => !string.Equals(
+					text,
+					FormatEnumLabels(mappingStore.GetPropertyMapping(InstanceName, entry.PropertyName)?.EnumLabels),
+					StringComparison.Ordinal))
+				.Select(static _ => Unit.Default));
+		}
+
+		var isEditing = Observable
+			.Merge(
+				Observable.Merge(fieldEdits).Select(static _ => true),
+				saved.Select(static _ => false))
+			.Prepend(false);
+
+		_ = mappingStore.MappingsChanged
+			.WithLatestFrom(isEditing, static (_, editing) => editing)
+			.Where(static editing => !editing)
+			.Subscribe(_ => SyncFromStore())
 			.AddTo(disposables);
 
 		SaveCommand = new ReactiveCommand<Unit>().AddTo(disposables);
@@ -146,6 +194,40 @@ public sealed class MappingEditorViewModel : IMappingEditorViewModel
 
 		mappingStore.ApplyTemplateToInstance(InstanceName, template);
 		saved.OnNext(Unit.Default);
+	}
+
+	void SyncFromStore()
+	{
+		var existingTemplate = mappingStore.GetTemplateForInstance(InstanceName);
+		string templateName = existingTemplate?.TemplateName ?? InstanceName;
+		if (!string.Equals(TemplateName.Value, templateName, StringComparison.Ordinal))
+		{
+			TemplateName.Value = templateName;
+		}
+
+		string instanceAlias = existingTemplate?.InstanceAlias ?? string.Empty;
+		if (!string.Equals(InstanceAlias.Value, instanceAlias, StringComparison.Ordinal))
+		{
+			InstanceAlias.Value = instanceAlias;
+		}
+
+		foreach (var entry in Properties)
+		{
+			PropertyMapping? mapping = null;
+			_ = existingTemplate?.Properties.TryGetValue(entry.PropertyName, out mapping);
+
+			string alias = mappingStore.GetPropertyAlias(InstanceName, entry.PropertyName);
+			if (!string.Equals(entry.DisplayAlias.Value, alias, StringComparison.Ordinal))
+			{
+				entry.DisplayAlias.Value = alias;
+			}
+
+			string enumLabelsText = FormatEnumLabels(mapping?.EnumLabels);
+			if (!string.Equals(entry.EnumLabelsText.Value, enumLabelsText, StringComparison.Ordinal))
+			{
+				entry.EnumLabelsText.Value = enumLabelsText;
+			}
+		}
 	}
 
 	internal static string FormatEnumLabels(ImmutableDictionary<byte, string>? enumLabels)

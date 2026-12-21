@@ -465,6 +465,118 @@ public sealed class ViewModelsTests
 	}
 
 	[Fact]
+	// 测试 单一事实 与 多个双向绑定 ViewModel 的同步逻辑
+	public void MappingEditorViewModelSyncsWithStoreWhenIdleAndPreservesLocalEdits()
+	{
+		var service = new FakeTuningService();
+		var history = new PropertyEditHistory();
+		using var mappingStore = new MappingStoreService();
+		using var windowRegistry = new WaveformWindowRegistry();
+		using var streamSession = new StreamSessionService(windowRegistry);
+		using var signals = new WorkspaceSignals();
+		using var freqItem = new PropertyItemViewModel(
+			0,
+			"wave",
+			new PropertyDescriptor(0, "freq", PropertyType.F32, false),
+			service,
+			history,
+			mappingStore,
+			windowRegistry,
+			streamSession,
+			signals);
+		using var modeItem = new PropertyItemViewModel(
+			0,
+			"wave",
+			new PropertyDescriptor(1, "type", PropertyType.Enum8, false),
+			service,
+			history,
+			mappingStore,
+			windowRegistry,
+			streamSession,
+			signals);
+		var instance = new InstanceViewModel(
+			0,
+			"wave",
+			freqItem.DisplayName,
+			[freqItem, modeItem]);
+		using var editor = new MappingEditorViewModel(instance, mappingStore);
+
+		// External alias change syncs while idle
+		mappingStore.SetPropertyAlias("wave", "freq", "Output Hz");
+		Assert.Equal("Output Hz", editor.Properties[0].DisplayAlias.Value);
+
+		// External template change syncs while idle
+		var template = new InstanceTemplate(
+			TemplateName: "WaveGen",
+			InstanceAlias: "Signal Gen",
+			Properties: new Dictionary<string, PropertyMapping>
+			{
+				["type"] = new(
+					Alias: "Mode",
+					EnumLabels: new Dictionary<byte, string>
+					{
+						[0] = "Sine",
+						[1] = "Square",
+					}.ToImmutableDictionary()),
+			}.ToImmutableDictionary());
+		mappingStore.ApplyTemplateToInstance("wave", template);
+		Assert.Equal("WaveGen", editor.TemplateName.Value);
+		Assert.Equal("Signal Gen", editor.InstanceAlias.Value);
+		Assert.Equal("Mode", editor.Properties[1].DisplayAlias.Value);
+		Assert.Equal($"0=Sine{Environment.NewLine}1=Square", editor.Properties[1].EnumLabelsText.Value);
+
+		// Active local edits are preserved against external store updates
+		editor.Properties[0].DisplayAlias.Value = "Draft Freq";
+		mappingStore.SetPropertyAlias("wave", "freq", "External Hz");
+		Assert.Equal("Draft Freq", editor.Properties[0].DisplayAlias.Value);
+
+		// Saving resets editing state and resumes syncing from store
+		editor.SaveCommand.Execute(Unit.Default);
+		mappingStore.SetPropertyAlias("wave", "freq", "Synced Hz");
+		Assert.Equal("Synced Hz", editor.Properties[0].DisplayAlias.Value);
+	}
+
+	[Fact]
+	public void EnumRulesEditorViewModelSyncsWithStoreWhenIdleAndPreservesLocalEdits()
+	{
+		using var mappingStore = new MappingStoreService();
+		using var editor = new EnumRulesEditorViewModel(mappingStore);
+
+		// External rule replacement syncs while idle
+		var initialRule = new EnumMappingRule(
+			RuleName: "MotorMode",
+			Patterns: ["motor_*.mode"],
+			EnumLabels: new Dictionary<byte, string>
+			{
+				[0] = "Idle",
+				[1] = "Run",
+			}.ToImmutableDictionary());
+		mappingStore.ReplaceEnumRules([initialRule]);
+		var syncedRule = Assert.Single(editor.Rules.Value);
+		Assert.Equal("MotorMode", syncedRule.RuleName.Value);
+		Assert.Equal($"0=Idle{Environment.NewLine}1=Run", syncedRule.EnumLabelsText.Value);
+
+		// Active local edits are preserved against external store updates
+		syncedRule.RuleName.Value = "DraftRule";
+		var externalRule = new EnumMappingRule(
+			RuleName: "ExternalRule",
+			Patterns: ["*.state"],
+			EnumLabels: new Dictionary<byte, string>
+			{
+				[0] = "Off",
+			}.ToImmutableDictionary());
+		mappingStore.ReplaceEnumRules([externalRule]);
+		var draftRule = Assert.Single(editor.Rules.Value);
+		Assert.Equal("DraftRule", draftRule.RuleName.Value);
+
+		// Saving resets editing state and resumes syncing from store
+		editor.SaveCommand.Execute(Unit.Default);
+		mappingStore.ReplaceEnumRules([externalRule]);
+		var resyncedRule = Assert.Single(editor.Rules.Value);
+		Assert.Equal("ExternalRule", resyncedRule.RuleName.Value);
+	}
+
+	[Fact]
 	public void GlobalEnumRulesMatchWildcardsAndRespectTemplateOverride()
 	{
 		var service = new FakeTuningService();

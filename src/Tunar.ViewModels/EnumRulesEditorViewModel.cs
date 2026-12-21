@@ -16,11 +16,15 @@ public sealed class EnumRuleEntryViewModel : IEnumRuleEntryViewModel, IDisposabl
 		string ruleName,
 		string patternsText,
 		string enumLabelsText,
-		Action<EnumRuleEntryViewModel> onRemove)
+		Action<EnumRuleEntryViewModel> onRemove,
+		Action onEdited)
 	{
 		RuleName = new BindableReactiveProperty<string>(ruleName).AddTo(disposables);
 		PatternsText = new BindableReactiveProperty<string>(patternsText).AddTo(disposables);
 		EnumLabelsText = new BindableReactiveProperty<string>(enumLabelsText).AddTo(disposables);
+		_ = RuleName.Skip(1).Subscribe(_ => onEdited()).AddTo(disposables);
+		_ = PatternsText.Skip(1).Subscribe(_ => onEdited()).AddTo(disposables);
+		_ = EnumLabelsText.Skip(1).Subscribe(_ => onEdited()).AddTo(disposables);
 		RemoveCommand = new ReactiveCommand<Unit>().AddTo(disposables);
 		_ = RemoveCommand.Subscribe(_ => onRemove(this)).AddTo(disposables);
 	}
@@ -38,6 +42,7 @@ public sealed class EnumRulesEditorViewModel : IEnumRulesEditorViewModel
 	readonly MappingStoreService mappingStore;
 	readonly CompositeDisposable disposables = [];
 	readonly Subject<ImmutableArray<IEnumRuleEntryViewModel>> rulesStream = new();
+	readonly Subject<Unit> localEdits = new();
 	readonly Subject<string?> errorStream = new();
 	readonly Subject<Unit> saved = new();
 
@@ -46,16 +51,11 @@ public sealed class EnumRulesEditorViewModel : IEnumRulesEditorViewModel
 		this.mappingStore = mappingStore;
 
 		_ = rulesStream.AddTo(disposables);
+		_ = localEdits.AddTo(disposables);
 		_ = errorStream.AddTo(disposables);
 		_ = saved.AddTo(disposables);
 
-		var initialRules = mappingStore.EnumRulesSnapshot
-			.Select(rule => (IEnumRuleEntryViewModel)new EnumRuleEntryViewModel(
-				rule.RuleName,
-				string.Join(Environment.NewLine, rule.Patterns),
-				MappingEditorViewModel.FormatEnumLabels(rule.EnumLabels),
-				RemoveRule))
-			.ToImmutableArray();
+		var initialRules = BuildRuleEntries();
 
 		Rules = rulesStream
 			.ToReadOnlyBindableReactiveProperty(initialRules)
@@ -63,6 +63,18 @@ public sealed class EnumRulesEditorViewModel : IEnumRulesEditorViewModel
 
 		ErrorMessage = errorStream
 			.ToReadOnlyBindableReactiveProperty(null)
+			.AddTo(disposables);
+
+		var isEditing = Observable
+			.Merge(
+				localEdits.Select(static _ => true),
+				saved.Select(static _ => false))
+			.Prepend(false);
+
+		_ = mappingStore.MappingsChanged
+			.WithLatestFrom(isEditing, static (_, editing) => editing)
+			.Where(static editing => !editing)
+			.Subscribe(_ => SyncFromStore())
 			.AddTo(disposables);
 
 		AddRuleCommand = new ReactiveCommand<Unit>().AddTo(disposables);
@@ -89,20 +101,44 @@ public sealed class EnumRulesEditorViewModel : IEnumRulesEditorViewModel
 		disposables.Dispose();
 	}
 
+	ImmutableArray<IEnumRuleEntryViewModel> BuildRuleEntries()
+		=> [.. mappingStore.EnumRulesSnapshot
+			.Select(rule => (IEnumRuleEntryViewModel)new EnumRuleEntryViewModel(
+				rule.RuleName,
+				string.Join(Environment.NewLine, rule.Patterns),
+				MappingEditorViewModel.FormatEnumLabels(rule.EnumLabels),
+				RemoveRule,
+				NotifyEdited))];
+
+	void NotifyEdited() => localEdits.OnNext(Unit.Default);
+
+	void SyncFromStore()
+	{
+		var previousRules = Rules.Value;
+		rulesStream.OnNext(BuildRuleEntries());
+		foreach (var item in previousRules)
+		{
+			(item as IDisposable)?.Dispose();
+		}
+	}
+
 	void AddRule()
 	{
 		var entry = new EnumRuleEntryViewModel(
 			string.Empty,
 			string.Empty,
 			string.Empty,
-			RemoveRule);
+			RemoveRule,
+			NotifyEdited);
 		rulesStream.OnNext(Rules.Value.Add(entry));
+		NotifyEdited();
 	}
 
 	void RemoveRule(EnumRuleEntryViewModel entry)
 	{
 		rulesStream.OnNext(Rules.Value.Remove(entry));
 		entry.Dispose();
+		NotifyEdited();
 	}
 
 	void Save()

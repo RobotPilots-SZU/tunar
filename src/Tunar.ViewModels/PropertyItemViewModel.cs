@@ -94,50 +94,45 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 			mappingStore.GetPropertyDisplayName(InstanceName, Name))
 			.AddTo(disposables);
 
-		{
-			bool hasPendingAliasEdit = false;
-			bool syncingAliasFromWorkspace = false;
+		var debouncedAlias = AliasText
+			.Skip(1)
+			.Debounce(TimeSpan.FromMilliseconds(300))
+			.DistinctUntilChanged()
+			.Publish();
 
-			_ = AliasText
-				.Skip(1)
-				.Where(_ => !syncingAliasFromWorkspace)
-				.Do(_ => hasPendingAliasEdit = true)
-				.Debounce(TimeSpan.FromMilliseconds(300))
-				.Subscribe(text =>
+		var isEditing = Observable
+			.Merge(
+					AliasText.Skip(1).Select(_ => true),
+					debouncedAlias.Select(_ => false)
+				  )
+			.Prepend(false);
+
+		_ = debouncedAlias
+			.ObserveOnCurrentSynchronizationContext()
+			.Where(text => !string.Equals(text, mappingStore.GetPropertyDisplayName(InstanceName, Name), StringComparison.Ordinal))
+			.Subscribe(text => mappingStore.SetPropertyAlias(InstanceName, Name, text))
+			.AddTo(disposables);
+
+		_ = debouncedAlias.Connect()
+			.AddTo(disposables);
+
+		_ = mappingStore.MappingsChanged
+			.Where(_ => LastValue is { })
+			.Subscribe(_ => currentValueStream.OnNext(PropertyValueParser.Format(LastValue!.Value, CurrentEnumLabels)))
+			.AddTo(disposables);
+
+		_ = mappingStore.MappingsChanged
+			.WithLatestFrom(isEditing, static (_, editing) => editing)
+			.Where(static editing => !editing)
+			.Subscribe(editing =>
 				{
-					hasPendingAliasEdit = false;
-					mappingStore.SetPropertyAlias(InstanceName, Name, text);
-				})
-				.AddTo(disposables);
-
-			_ = mappingStore.MappingsChanged
-				.Subscribe(_ =>
-				{
-					if (!hasPendingAliasEdit)
+					string displayName = mappingStore.GetPropertyDisplayName(InstanceName, Name);
+					if (!string.Equals(AliasText.Value, displayName, StringComparison.Ordinal))
 					{
-						string displayName = mappingStore.GetPropertyDisplayName(InstanceName, Name);
-						if (!string.Equals(AliasText.Value, displayName, StringComparison.Ordinal))
-						{
-							syncingAliasFromWorkspace = true;
-							try
-							{
-								AliasText.Value = displayName;
-							}
-							finally
-							{
-								syncingAliasFromWorkspace = false;
-							}
-						}
-					}
-
-					if (LastValue.HasValue)
-					{
-						currentValueStream.OnNext(
-							PropertyValueParser.Format(LastValue.Value, CurrentEnumLabels));
+						AliasText.Value = displayName;
 					}
 				})
-				.AddTo(disposables);
-		}
+			.AddTo(disposables);
 
 		_ = windowRegistry.StreamRemovedFromWindow
 			.Where(streamId => ActiveStreamId == streamId)
