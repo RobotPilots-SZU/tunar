@@ -30,6 +30,7 @@ public sealed class ConnectionViewModel : IConnectionViewModel
 
 		ConnectCommand = state
 			.Select(static s => s == ConnectionState.Disconnected)
+			.ObserveOnCurrentSynchronizationContext()
 			.ToReactiveCommand()
 			.AddTo(disposables);
 
@@ -47,6 +48,7 @@ public sealed class ConnectionViewModel : IConnectionViewModel
 
 		DisconnectCommand = state
 			.Select(static s => s != ConnectionState.Disconnected)
+			.ObserveOnCurrentSynchronizationContext()
 			.ToReactiveCommand()
 			.AddTo(disposables);
 

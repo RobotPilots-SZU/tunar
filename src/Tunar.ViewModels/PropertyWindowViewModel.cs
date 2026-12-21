@@ -108,6 +108,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			.AddTo(disposables);
 
 		UndoCommand = canUndoStream
+			.ObserveOnCurrentSynchronizationContext()
 			.ToReactiveCommand(editHistory.CanUndo)
 			.AddTo(disposables);
 		_ = UndoCommand
@@ -115,6 +116,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			.AddTo(disposables);
 
 		RedoCommand = canRedoStream
+			.ObserveOnCurrentSynchronizationContext()
 			.ToReactiveCommand(editHistory.CanRedo)
 			.AddTo(disposables);
 		_ = RedoCommand
