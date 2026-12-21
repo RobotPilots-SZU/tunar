@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -26,6 +29,8 @@ public partial class WaveformWindow : Window
 	const int RefreshIntervalMs = 33;
 	const double DefaultWindowSeconds = 5.0;
 	const double VerticalPaddingFraction = 0.10;
+	static readonly CompositeFormat StreamFallbackLabelFormat =
+		CompositeFormat.Parse(Strings.StreamFallbackLabel);
 
 	readonly IWaveformWindowViewModel viewModel = null!;
 	readonly Dictionary<uint, SeriesPlotState> seriesStates = [];
@@ -302,7 +307,10 @@ public partial class WaveformWindow : Window
 			}
 		}
 
-		return ($"Stream {streamId}", 0);
+		return (string.Format(
+			CultureInfo.CurrentCulture,
+			StreamFallbackLabelFormat,
+			streamId), 0);
 	}
 
 	async void OnExportCsvClick(object? sender, RoutedEventArgs e)

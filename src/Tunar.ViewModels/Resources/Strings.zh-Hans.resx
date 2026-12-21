@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="ConnectionHostEmpty" xml:space="preserve">
+		<value>主机不能为空</value>
+	</data>
+	<data name="ConnectionPortOutOfRange" xml:space="preserve">
+		<value>端口必须在 1 到 65535 之间</value>
+	</data>
+	<data name="ValueEmpty" xml:space="preserve">
+		<value>值不能为空</value>
+	</data>
+	<data name="ValueInvalidF32" xml:space="preserve">
+		<value>应为 32 位浮点数</value>
+	</data>
+	<data name="ValueInvalidI32" xml:space="preserve">
+		<value>应为有符号 32 位整数</value>
+	</data>
+	<data name="ValueInvalidU32" xml:space="preserve">
+		<value>应为无符号 32 位整数</value>
+	</data>
+	<data name="ValueInvalidBool" xml:space="preserve">
+		<value>应为 'true' 或 'false'</value>
+	</data>
+	<data name="ValueInvalidEnum8" xml:space="preserve">
+		<value>应为无符号 8 位整数 (0-255)</value>
+	</data>
+	<data name="ValueUnsupportedType" xml:space="preserve">
+		<value>不支持的属性类型: {0}</value>
+	</data>
+	<data name="DiscoverCompleted" xml:space="preserve">
+		<value>已发现 {0} 个实例</value>
+	</data>
+	<data name="StreamingEnabled" xml:space="preserve">
+		<value>推流已开启</value>
+	</data>
+	<data name="StreamingPaused" xml:space="preserve">
+		<value>推流已暂停</value>
+	</data>
+	<data name="PresetSaved" xml:space="preserve">
+		<value>已保存预设到 {0}</value>
+	</data>
+	<data name="PresetLoaded" xml:space="preserve">
+		<value>已从 {0} 加载预设</value>
+	</data>
+	<data name="WaveformWindowTitleFormat" xml:space="preserve">
+		<value>波形 {0}</value>
+	</data>
+	<data name="StreamFallbackLabel" xml:space="preserve">
+		<value>流 {0}</value>
+	</data>
+	<data name="SavePresetTitle" xml:space="preserve">
+		<value>保存预设</value>
+	</data>
+	<data name="LoadPresetTitle" xml:space="preserve">
+		<value>加载预设</value>
+	</data>
+	<data name="DefaultPresetName" xml:space="preserve">
+		<value>preset.json</value>
+	</data>
+	<data name="JsonFileType" xml:space="preserve">
+		<value>JSON 预设</value>
+	</data>
+	<data name="ExportCsvTitle" xml:space="preserve">
+		<value>导出波形 CSV</value>
+	</data>
+	<data name="DefaultCsvName" xml:space="preserve">
+		<value>waveform.csv</value>
+	</data>
+	<data name="CsvFileType" xml:space="preserve">
+		<value>CSV 文件</value>
+	</data>
+	<data name="ImportTemplateTitle" xml:space="preserve">
+		<value>导入实例模板</value>
+	</data>
+	<data name="ExportTemplateTitle" xml:space="preserve">
+		<value>导出实例模板</value>
+	</data>
+	<data name="TemplateFileType" xml:space="preserve">
+		<value>实例模板</value>
+	</data>
+	<data name="DefaultTemplateName" xml:space="preserve">
+		<value>template.json</value>
+	</data>
+	<data name="TemplateImported" xml:space="preserve">
+		<value>已将模板 '{0}' 导入到 {1}</value>
+	</data>
+	<data name="TemplateExported" xml:space="preserve">
+		<value>已将模板 '{0}' 导出到 {1}</value>
+	</data>
+	<data name="NoTemplateToExport" xml:space="preserve">
+		<value>实例 {0} 未绑定模板</value>
+	</data>
+	<data name="MappingTemplateNameEmpty" xml:space="preserve">
+		<value>模板名称不能为空</value>
+	</data>
+	<data name="MappingInvalidEnumEntry" xml:space="preserve">
+		<value>属性 '{1}' 的枚举项 '{0}' 无效 (应为 数值=标签)</value>
+	</data>
+	<data name="MappingSaved" xml:space="preserve">
+		<value>已为 {1} 保存实例设置 '{0}'</value>
+	</data>
+	<data name="EnumRuleNameEmpty" xml:space="preserve">
+		<value>规则名称不能为空</value>
+	</data>
+	<data name="EnumRulesSaved" xml:space="preserve">
+		<value>已保存 {0} 条全局枚举规则</value>
+	</data>
+	<data name="MaxStreamsReached" xml:space="preserve">
+		<value>全部 {0} 个流槽位均已占用，请先暂停或释放一个流</value>
+	</data>
+	<data name="StreamEvicted" xml:space="preserve">
+		<value>已释放暂停的流 {0} (ID {1}) 以腾出槽位</value>
+	</data>
+	<data name="ReleasedPausedStreams" xml:space="preserve">
+		<value>已释放 {0} 个暂停的流</value>
+	</data>
+	<data name="ClearedAllStreams" xml:space="preserve">
+		<value>已清空所有流</value>
+	</data>
+</root>

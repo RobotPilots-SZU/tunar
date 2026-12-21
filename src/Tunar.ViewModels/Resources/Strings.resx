@@ -57,6 +57,9 @@
 	<data name="WaveformWindowTitleFormat" xml:space="preserve">
 		<value>Waveform {0}</value>
 	</data>
+	<data name="StreamFallbackLabel" xml:space="preserve">
+		<value>Stream {0}</value>
+	</data>
 	<data name="SavePresetTitle" xml:space="preserve">
 		<value>Save Preset</value>
 	</data>

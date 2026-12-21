@@ -6,8 +6,9 @@
 		<ResourceDictionary>
 			<ResourceDictionary.MergedDictionaries>
 				<ResourceInclude Source="avares://Tunar.App/Resources/Themes/Palette.axaml" />
-				<ResourceInclude Source="avares://Tunar.App/Resources/Strings/Strings.axaml" />
 			</ResourceDictionary.MergedDictionaries>
+			<ResourceInclude x:Key="Strings.En" Source="avares://Tunar.App/Resources/Strings/Strings.axaml" />
+			<ResourceInclude x:Key="Strings.ZhHans" Source="avares://Tunar.App/Resources/Strings/Strings.zh-Hans.axaml" />
 		</ResourceDictionary>
 	</Application.Resources>
 	<Application.Styles>

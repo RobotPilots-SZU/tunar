@@ -1,4 +1,7 @@
+using System.Globalization;
+
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 
@@ -13,7 +16,25 @@ public sealed class App : Application, IDisposable
 
 	public static AppMode Mode { get; set; } = AppMode.Normal;
 
-	public override void Initialize() => AvaloniaXamlLoader.Load(this);
+	public override void Initialize()
+	{
+		AvaloniaXamlLoader.Load(this);
+		ApplyLocalization();
+	}
+
+	void ApplyLocalization()
+	{
+		string key = string.Equals(
+			CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
+			"zh",
+			StringComparison.OrdinalIgnoreCase)
+			? "Strings.ZhHans"
+			: "Strings.En";
+		if (Resources[key] is IResourceProvider provider)
+		{
+			Resources.MergedDictionaries.Add(provider);
+		}
+	}
 
 	public override void OnFrameworkInitializationCompleted()
 	{

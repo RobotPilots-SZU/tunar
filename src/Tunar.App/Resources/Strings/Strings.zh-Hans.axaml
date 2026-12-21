@@ -1,0 +1,126 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+	<x:String x:Key="String.App.Title">Tunar</x:String>
+
+	<x:String x:Key="String.Connection.HostLabel">主机</x:String>
+	<x:String x:Key="String.Connection.HostPlaceholder">127.0.0.1</x:String>
+	<x:String x:Key="String.Connection.PortLabel">端口</x:String>
+	<x:String x:Key="String.Connection.PortPlaceholder">9093</x:String>
+	<x:String x:Key="String.Connection.Connect">连接</x:String>
+	<x:String x:Key="String.Connection.Disconnect">断开连接</x:String>
+	<x:String x:Key="String.Connection.StateLabel">状态</x:String>
+
+	<x:String x:Key="String.Toolbar.Discover">发现</x:String>
+	<x:String x:Key="String.Toolbar.ToggleStreaming">切换推流</x:String>
+	<x:String x:Key="String.Toolbar.Undo">撤销</x:String>
+	<x:String x:Key="String.Toolbar.Redo">重做</x:String>
+	<x:String x:Key="String.Toolbar.SavePreset">保存预设</x:String>
+	<x:String x:Key="String.Toolbar.LoadPreset">加载预设</x:String>
+	<x:String x:Key="String.Toolbar.OpenWaveform">波形窗口</x:String>
+	<x:String x:Key="String.Toolbar.OpenProperty">属性窗口</x:String>
+	<x:String x:Key="String.Toolbar.NewWaveform">新建波形</x:String>
+	<x:String x:Key="String.Toolbar.StreamingLabel">推流</x:String>
+	<x:String x:Key="String.Toolbar.StreamingTooltip">切换设备全局的周期性遥测数据推送</x:String>
+
+	<x:String x:Key="String.Main.WaveformWindowsHeader">波形窗口</x:String>
+	<x:String x:Key="String.Main.OpenWindow">打开</x:String>
+	<x:String x:Key="String.Main.RemoveWindow">移除</x:String>
+	<x:String x:Key="String.Main.RenameTooltip">编辑标题后按回车或移开焦点即可重命名</x:String>
+	<x:String x:Key="String.Main.StreamCountLabel">流:</x:String>
+	<x:String x:Key="String.Main.CapabilitiesHeader">设备</x:String>
+	<x:String x:Key="String.Main.MaxStreamsLabel">最大流数:</x:String>
+	<x:String x:Key="String.Main.StreamUsageLabel">已用流:</x:String>
+	<x:String x:Key="String.Main.PausedStreamsLabel">已暂停:</x:String>
+	<x:String x:Key="String.Main.ReleasePaused">释放已暂停流</x:String>
+	<x:String x:Key="String.Main.ReleasePausedTooltip">释放设备上所有已暂停的流，腾出流 ID 槽位</x:String>
+	<x:String x:Key="String.Main.ClearStreams">清空流</x:String>
+	<x:String x:Key="String.Main.ClearStreamsTooltip">移除设备上的所有流，并解除它们与波形窗口的绑定</x:String>
+	<x:String x:Key="String.Main.MinPeriodLabel">最小周期 (ms):</x:String>
+
+	<x:String x:Key="String.Property.Title">属性</x:String>
+	<x:String x:Key="String.Property.Header.Name">属性</x:String>
+	<x:String x:Key="String.Property.Header.NameTooltip">属性名称 (悬停某行可查看原始标识符)</x:String>
+	<x:String x:Key="String.Property.Header.Type">类型</x:String>
+	<x:String x:Key="String.Property.Header.TypeTooltip">强类型协议值类型</x:String>
+	<x:String x:Key="String.Property.Header.Value">值</x:String>
+	<x:String x:Key="String.Property.Header.ValueTooltip">最近读取的值 (左) 与待写入的编辑值 (右)</x:String>
+	<x:String x:Key="String.Property.Header.Actions">操作</x:String>
+	<x:String x:Key="String.Property.Header.ActionsTooltip">对设备上的属性执行单次读取或写入</x:String>
+	<x:String x:Key="String.Property.Header.Stream">监视</x:String>
+	<x:String x:Key="String.Property.Header.StreamTooltip">切换设备端周期推送与属性实时更新 (点击绑定后生效；取消勾选会暂停流，但保留其流 ID 与波形绑定)</x:String>
+	<x:String x:Key="String.Property.Header.PeriodMs">间隔</x:String>
+	<x:String x:Key="String.Property.Header.PeriodMsTooltip">采样间隔，单位毫秒 (越小频率越高)</x:String>
+	<x:String x:Key="String.Property.Header.Window">波形</x:String>
+	<x:String x:Key="String.Property.Header.WindowTooltip">目标波形窗口 (若流已分配到别处则会移动)</x:String>
+	<x:String x:Key="String.Property.Header.Error">状态</x:String>
+	<x:String x:Key="String.Property.Header.ErrorTooltip">该属性最近的错误或校验信息</x:String>
+	<x:String x:Key="String.Property.Read">读取</x:String>
+	<x:String x:Key="String.Property.Write">写入</x:String>
+	<x:String x:Key="String.Property.ApplyStream">绑定</x:String>
+	<x:String x:Key="String.Property.ApplyStreamTooltip">同时应用监视、间隔 (ms) 与波形设置。向设备发送流设置以启用或暂停此流 (暂停时保留流 ID 与波形绑定)，开启属性值实时更新 (约 10 Hz)，并为所选波形窗口分配、移动或解除此流 (波形留空则仅监视属性)</x:String>
+	<x:String x:Key="String.Property.ReleaseStream">释放</x:String>
+	<x:String x:Key="String.Property.ReleaseStreamTooltip">从设备移除此流，释放其流 ID 槽位，并解除与所有波形窗口的绑定</x:String>
+	<x:String x:Key="String.Property.ReadOnlyBadge">只读</x:String>
+	<x:String x:Key="String.Property.PeriodTooltip">采样间隔，单位毫秒 (越小频率越高)</x:String>
+	<x:String x:Key="String.Property.WindowTooltip">目标波形窗口 ID (若流已分配到别处则会移动)</x:String>
+	<x:String x:Key="String.Property.ImportTemplate">导入模板</x:String>
+	<x:String x:Key="String.Property.ExportTemplate">导出模板</x:String>
+	<x:String x:Key="String.Property.InstanceSetting">实例设置</x:String>
+	<x:String x:Key="String.Property.EnumRules">枚举规则设置</x:String>
+	<x:String x:Key="String.Property.SearchPlaceholder">筛选属性...</x:String>
+
+	<x:String x:Key="String.Mapping.Title">实例设置</x:String>
+	<x:String x:Key="String.Mapping.TemplateNameLabel">模板名称</x:String>
+	<x:String x:Key="String.Mapping.InstanceAliasLabel">实例别名</x:String>
+	<x:String x:Key="String.Mapping.PropertiesHeader">属性设置</x:String>
+	<x:String x:Key="String.Mapping.AliasPlaceholder">显示别名 (可选)</x:String>
+	<x:String x:Key="String.Mapping.EnumPlaceholder">每行一项: 0=正弦</x:String>
+	<x:String x:Key="String.Mapping.EnumTooltip">按 数值=标签 的格式逐行定义 Enum8 映射</x:String>
+	<x:String x:Key="String.Mapping.Save">保存</x:String>
+	<x:String x:Key="String.Mapping.Cancel">取消</x:String>
+
+	<x:String x:Key="String.EnumRules.Title">全局枚举规则</x:String>
+	<x:String x:Key="String.EnumRules.Header">通配符规则</x:String>
+	<x:String x:Key="String.EnumRules.AddRule">添加规则</x:String>
+	<x:String x:Key="String.EnumRules.RemoveRule">移除</x:String>
+	<x:String x:Key="String.EnumRules.RuleNamePlaceholder">规则名称</x:String>
+	<x:String x:Key="String.EnumRules.PatternsPlaceholder">每行一个通配符，例如 motor*.mode</x:String>
+	<x:String x:Key="String.EnumRules.PatternsTooltip">使用 * 和 ? 通配符匹配 instance.property</x:String>
+
+	<x:String x:Key="String.Status.Ready">就绪</x:String>
+	<x:String x:Key="String.Status.Connected">已连接</x:String>
+	<x:String x:Key="String.Status.Connecting">连接中</x:String>
+	<x:String x:Key="String.Status.Disconnected">已断开</x:String>
+	<x:String x:Key="String.Status.Error">错误</x:String>
+
+	<x:String x:Key="String.Waveform.SeriesHeader">序列</x:String>
+	<x:String x:Key="String.Waveform.PeriodPrefix">ms</x:String>
+	<x:String x:Key="String.Waveform.ReceivedLabel">接收</x:String>
+	<x:String x:Key="String.Waveform.DroppedLabel">丢帧</x:String>
+	<x:String x:Key="String.Waveform.RateLabel">Hz</x:String>
+	<x:String x:Key="String.Waveform.Remove">移除</x:String>
+	<x:String x:Key="String.Waveform.TogglePause">暂停 / 继续</x:String>
+	<x:String x:Key="String.Waveform.PausedLabel">已暂停</x:String>
+	<x:String x:Key="String.Waveform.TrackMode">跟踪</x:String>
+	<x:String x:Key="String.Waveform.TrackModeTooltip">让 X 轴持续跟随最新时间窗，同时保持当前 X 跨度和 Y 轴缩放。不影响暂停、录制或设备推流；平移或水平框选缩放会关闭跟踪。</x:String>
+	<x:String x:Key="String.Waveform.ControlsHeader">操作</x:String>
+	<x:String x:Key="String.Waveform.ControlsPan">左键拖动: 平移</x:String>
+	<x:String x:Key="String.Waveform.ControlsZoom">滚轮: 缩放 (Ctrl/Shift: 单轴)</x:String>
+	<x:String x:Key="String.Waveform.ControlsBoxZoom">中键 / Alt+左键拖动: 框选缩放</x:String>
+	<x:String x:Key="String.Waveform.ControlsBoxLock">Ctrl / Shift + 框选: 锁定 X / Y</x:String>
+	<x:String x:Key="String.Waveform.ControlsFit">中键单击 / A: 适应全部</x:String>
+	<x:String x:Key="String.Waveform.ControlsAutoY">中键单击 Y 轴: 自动 Y</x:String>
+	<x:String x:Key="String.Waveform.Clear">清空</x:String>
+	<x:String x:Key="String.Waveform.ToggleRecord">录制 / 停止</x:String>
+	<x:String x:Key="String.Waveform.RecordingLabel">录制中</x:String>
+	<x:String x:Key="String.Waveform.SamplesLabel">样本</x:String>
+	<x:String x:Key="String.Waveform.ExportCsv">导出 CSV</x:String>
+
+	<x:String x:Key="String.Dialog.SavePresetTitle">保存预设</x:String>
+	<x:String x:Key="String.Dialog.LoadPresetTitle">加载预设</x:String>
+	<x:String x:Key="String.Dialog.ExportCsvTitle">导出波形 CSV</x:String>
+	<x:String x:Key="String.Dialog.JsonFileType">JSON 预设</x:String>
+	<x:String x:Key="String.Dialog.CsvFileType">CSV 文件</x:String>
+	<x:String x:Key="String.Dialog.DefaultPresetName">preset.json</x:String>
+	<x:String x:Key="String.Dialog.DefaultCsvName">waveform.csv</x:String>
+</ResourceDictionary>

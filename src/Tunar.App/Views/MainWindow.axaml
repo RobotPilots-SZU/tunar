@@ -57,7 +57,7 @@
 					<Ellipse Width="10"
 					         Height="10"
 					         Fill="{Binding Connection.State.Value, Converter={x:Static conv:ConnectionStateBrushConverter.Instance}}" />
-					<TextBlock Text="{Binding Connection.State.Value}" />
+					<TextBlock Text="{Binding Connection.State.Value, Converter={x:Static conv:ConnectionStateTextConverter.Instance}}" />
 				</StackPanel>
 
 				<TextBlock Grid.Column="7"
