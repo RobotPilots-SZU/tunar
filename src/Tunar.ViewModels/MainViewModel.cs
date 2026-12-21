@@ -17,8 +17,11 @@ public sealed class MainViewModel : IMainViewModel
 		CompositeFormat.Parse(Strings.PresetSaved);
 	static readonly CompositeFormat PresetLoadedFormat =
 		CompositeFormat.Parse(Strings.PresetLoaded);
+	static readonly CompositeFormat ReleasedPausedStreamsFormat =
+		CompositeFormat.Parse(Strings.ReleasedPausedStreams);
 
 	readonly ITuningService tuningService;
+	readonly IStreamService streamService;
 	readonly IPresetService presetService;
 	readonly MappingStoreService mappingStore;
 	readonly WaveformWindowRegistry windowRegistry;
@@ -33,6 +36,7 @@ public sealed class MainViewModel : IMainViewModel
 
 	public MainViewModel(
 		ITuningService tuningService,
+		IStreamService streamService,
 		IPresetService presetService,
 		MappingStoreService mappingStore,
 		WaveformWindowRegistry windowRegistry,
@@ -43,6 +47,7 @@ public sealed class MainViewModel : IMainViewModel
 		Func<WaveformWindowViewModel> waveformWindowFactory)
 	{
 		this.tuningService = tuningService;
+		this.streamService = streamService;
 		this.presetService = presetService;
 		this.mappingStore = mappingStore;
 		this.windowRegistry = windowRegistry;
@@ -56,13 +61,47 @@ public sealed class MainViewModel : IMainViewModel
 			.Subscribe(items => knownPropertyItems = items)
 			.AddTo(disposables);
 
-		StatusMessage = statusStream
+		_ = Connection.Capabilities
+			.AsObservable()
+			.Subscribe(caps => streamService.SetMaxStreams(caps?.MaxStreams))
+			.AddTo(disposables);
+
+		StatusMessage = Observable
+			.Merge(statusStream, signals.StatusNotification)
 			.ToReadOnlyBindableReactiveProperty(null)
 			.AddTo(disposables);
 
 		ToggleStreamingCommand = new ReactiveCommand<Unit>().AddTo(disposables);
 		_ = ToggleStreamingCommand
 			.SubscribeAwait(ToggleStreamingCoreAsync, AwaitOperation.Drop)
+			.AddTo(disposables);
+
+		var canReleasePaused = Observable
+			.CombineLatest(
+				streamSession.PausedStreamCount.AsObservable(),
+				Connection.State.AsObservable(),
+				static (paused, state) => paused > 0 && state == ConnectionState.Connected)
+			.ObserveOnCurrentSynchronizationContext();
+
+		ReleasePausedStreamsCommand = canReleasePaused
+			.ToReactiveCommand(false)
+			.AddTo(disposables);
+		_ = ReleasePausedStreamsCommand
+			.SubscribeAwait(ReleasePausedStreamsAsync, AwaitOperation.Drop)
+			.AddTo(disposables);
+
+		var canClearStreams = Observable
+			.CombineLatest(
+				streamSession.AllocatedStreamCount.AsObservable(),
+				Connection.State.AsObservable(),
+				static (allocated, state) => allocated > 0 && state == ConnectionState.Connected)
+			.ObserveOnCurrentSynchronizationContext();
+
+		ClearStreamsCommand = canClearStreams
+			.ToReactiveCommand(false)
+			.AddTo(disposables);
+		_ = ClearStreamsCommand
+			.SubscribeAwait(ClearStreamsAsync, AwaitOperation.Drop)
 			.AddTo(disposables);
 
 		SavePresetCommand = new ReactiveCommand<string>().AddTo(disposables);
@@ -127,10 +166,16 @@ public sealed class MainViewModel : IMainViewModel
 	public IConnectionViewModel Connection { get; }
 	public IReadOnlyBindableReactiveProperty<bool> IsStreamingEnabled
 		=> streamSession.IsStreamingEnabled;
+	public IReadOnlyBindableReactiveProperty<int> AllocatedStreamCount
+		=> streamSession.AllocatedStreamCount;
+	public IReadOnlyBindableReactiveProperty<int> PausedStreamCount
+		=> streamSession.PausedStreamCount;
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
 		WaveformWindows => windowRegistry.WaveformWindows;
 	public ReactiveCommand<Unit> ToggleStreamingCommand { get; }
+	public ReactiveCommand<Unit> ReleasePausedStreamsCommand { get; }
+	public ReactiveCommand<Unit> ClearStreamsCommand { get; }
 	public ReactiveCommand<string> SavePresetCommand { get; }
 	public ReactiveCommand<string> LoadPresetCommand { get; }
 	public ReactiveCommand<Unit> OpenPropertyWindowCommand { get; }
@@ -181,14 +226,54 @@ public sealed class MainViewModel : IMainViewModel
 	async ValueTask ToggleStreamingCoreAsync(Unit _, CancellationToken cancellationToken)
 	{
 		statusStream.OnNext(null);
-		bool next = !streamSession.IsStreamingEnabled.Value;
+		bool next = !streamService.IsStreamingEnabled.CurrentValue;
 		try
 		{
-			await tuningService
+			await streamService
 				.SetStreamingEnabledAsync(next, cancellationToken)
 				.ConfigureAwait(false);
-			streamSession.SetStreamingEnabled(next);
 			statusStream.OnNext(next ? Strings.StreamingEnabled : Strings.StreamingPaused);
+		}
+		catch (OperationCanceledException)
+		{
+		}
+		catch (Exception ex)
+		{
+			statusStream.OnNext(ex.Message);
+		}
+	}
+
+	async ValueTask ReleasePausedStreamsAsync(Unit _, CancellationToken cancellationToken)
+	{
+		statusStream.OnNext(null);
+		try
+		{
+			int released = await streamService
+				.ReleasePausedStreamsAsync(cancellationToken)
+				.ConfigureAwait(false);
+			statusStream.OnNext(string.Format(
+				CultureInfo.CurrentCulture,
+				ReleasedPausedStreamsFormat,
+				released));
+		}
+		catch (OperationCanceledException)
+		{
+		}
+		catch (Exception ex)
+		{
+			statusStream.OnNext(ex.Message);
+		}
+	}
+
+	async ValueTask ClearStreamsAsync(Unit _, CancellationToken cancellationToken)
+	{
+		statusStream.OnNext(null);
+		try
+		{
+			await streamService
+				.ClearStreamsAsync(cancellationToken)
+				.ConfigureAwait(false);
+			statusStream.OnNext(Strings.ClearedAllStreams);
 		}
 		catch (OperationCanceledException)
 		{
@@ -320,13 +405,13 @@ public sealed class MainViewModel : IMainViewModel
 					Target: item.Target,
 					PeriodMs: entry.PeriodMs,
 					Enabled: entry.Enabled);
-				await tuningService
-					.SetStreamAsync(config, cancellationToken)
+				await streamService
+					.UpsertStreamAsync(config, item.Label, cancellationToken)
 					.ConfigureAwait(false);
 				int? windowId = windowRegistry.FindAssignedWindowId(entry.StreamId);
 				string windowTitle = windowRegistry.FindAssignedWindowTitle(entry.StreamId);
 				item.SyncStreamState(config, windowTitle);
-				streamSession.UpsertStream(config, item.Label, windowId);
+				streamSession.AssignStreamToWindow(config.StreamId, windowId);
 			}
 
 			statusStream.OnNext(string.Format(

@@ -126,4 +126,16 @@
 	<data name="EnumRulesSaved" xml:space="preserve">
 		<value>Saved {0} global enum rule(s)</value>
 	</data>
+	<data name="MaxStreamsReached" xml:space="preserve">
+		<value>All {0} stream slot(s) are active; pause or release a stream first</value>
+	</data>
+	<data name="StreamEvicted" xml:space="preserve">
+		<value>Released paused stream {0} (id {1}) to free a slot</value>
+	</data>
+	<data name="ReleasedPausedStreams" xml:space="preserve">
+		<value>Released {0} paused stream(s)</value>
+	</data>
+	<data name="ClearedAllStreams" xml:space="preserve">
+		<value>Cleared all streams</value>
+	</data>
 </root>

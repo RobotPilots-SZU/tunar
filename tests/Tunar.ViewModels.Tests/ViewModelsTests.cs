@@ -65,11 +65,13 @@ public sealed class ViewModelsTests
 		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
-		using var streamSession = new StreamSessionService(windowRegistry);
+		using var streamService = new StreamService(service);
+		using var streamSession = new StreamSessionService(streamService, windowRegistry);
 		using var signals = new WorkspaceSignals();
 		using var connection = new ConnectionViewModel(service);
 		using var vm = new MainViewModel(
 			service,
+			streamService,
 			presets,
 			mappingStore,
 			windowRegistry,
@@ -78,6 +80,7 @@ public sealed class ViewModelsTests
 			connection,
 			() => new PropertyWindowViewModel(
 				service,
+				streamService,
 				history,
 				mappingStore,
 				windowRegistry,
@@ -85,10 +88,12 @@ public sealed class ViewModelsTests
 				signals),
 			() => new WaveformWindowViewModel(
 				service,
+				streamService,
 				csv,
 				windowRegistry,
 				streamSession,
-				mappingStore));
+				mappingStore,
+				signals));
 
 		// Multiple subscribers to WaveformWindowRequested must share the single window instance
 		var receivedA = new List<IWaveformWindowViewModel>();
@@ -171,11 +176,15 @@ public sealed class ViewModelsTests
 		Assert.Empty(receivedA[0].Series.Value);
 		Assert.Equal(receivedA[1].Series.Value[0].StreamId, vm.WaveformWindows.Value[1].StreamIds[0]);
 
-		// Removing series from waveform window updates config mapping and clears property assignment
+		// Removing series from waveform window removes device stream and clears property assignment
+		uint removedStreamId = receivedA[1].Series.Value[0].StreamId;
 		receivedA[1].Series.Value[0].RemoveCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => receivedA[1].Series.Value.IsEmpty);
+		Assert.Contains(removedStreamId, service.RemoveStreamCalls);
+		Assert.Equal(0, vm.AllocatedStreamCount.Value);
 		Assert.Empty(vm.WaveformWindows.Value[1].StreamIds);
 		Assert.False(outItem.IsSubscribed.Value);
+		Assert.False(outItem.HasActiveStream.Value);
 		Assert.Equal(string.Empty, outItem.AssignedWaveformWindowTitle.Value);
 	}
 
@@ -188,11 +197,13 @@ public sealed class ViewModelsTests
 		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
-		using var streamSession = new StreamSessionService(windowRegistry);
+		using var streamService = new StreamService(service);
+		using var streamSession = new StreamSessionService(streamService, windowRegistry);
 		using var signals = new WorkspaceSignals();
 		using var connection = new ConnectionViewModel(service);
 		using var vm = new MainViewModel(
 			service,
+			streamService,
 			presets,
 			mappingStore,
 			windowRegistry,
@@ -201,6 +212,7 @@ public sealed class ViewModelsTests
 			connection,
 			() => new PropertyWindowViewModel(
 				service,
+				streamService,
 				history,
 				mappingStore,
 				windowRegistry,
@@ -208,10 +220,12 @@ public sealed class ViewModelsTests
 				signals),
 			() => new WaveformWindowViewModel(
 				service,
+				streamService,
 				csv,
 				windowRegistry,
 				streamSession,
-				mappingStore));
+				mappingStore,
+				signals));
 
 		IPropertyWindowViewModel? propertyVm = null;
 		using var subProp = vm.PropertyWindowRequested.Subscribe(p => propertyVm = p);
@@ -238,14 +252,18 @@ public sealed class ViewModelsTests
 		var csv = new FakeCsvExportService();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
-		using var streamSession = new StreamSessionService(windowRegistry);
+		using var streamService = new StreamService(service);
+		using var streamSession = new StreamSessionService(streamService, windowRegistry);
+		using var signals = new WorkspaceSignals();
 		var config = new StreamConfig(1, new PropertyRef(0, 1), 10, true);
 		using var vm = new WaveformWindowViewModel(
 				service,
+				streamService,
 				csv,
 				windowRegistry,
 				streamSession,
-				mappingStore)
+				mappingStore,
+				signals)
 			.Initialize(new WaveformWindowConfig(1, "Test", [1]), [(config, "wave.out")]);
 
 		var emitted = new List<StreamSample>();
@@ -291,13 +309,17 @@ public sealed class ViewModelsTests
 		var csv = new FakeCsvExportService();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
-		using var streamSession = new StreamSessionService(windowRegistry);
+		using var streamService = new StreamService(service);
+		using var streamSession = new StreamSessionService(streamService, windowRegistry);
+		using var signals = new WorkspaceSignals();
 		using var vm = new WaveformWindowViewModel(
 				service,
+				streamService,
 				csv,
 				windowRegistry,
 				streamSession,
-				mappingStore)
+				mappingStore,
+				signals)
 			.Initialize(new WaveformWindowConfig(1, "TrackTest", []));
 
 		Assert.True(vm.IsTrackMode.Value);
@@ -400,10 +422,12 @@ public sealed class ViewModelsTests
 		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
-		using var streamSession = new StreamSessionService(windowRegistry);
+		using var streamService = new StreamService(service);
+		using var streamSession = new StreamSessionService(streamService, windowRegistry);
 		using var signals = new WorkspaceSignals();
 		using var propertyVm = new PropertyWindowViewModel(
 			service,
+			streamService,
 			history,
 			mappingStore,
 			windowRegistry,
@@ -424,6 +448,7 @@ public sealed class ViewModelsTests
 			"wave",
 			new PropertyDescriptor(2, "type", PropertyType.Enum8, false),
 			service,
+			streamService,
 			history,
 			mappingStore,
 			windowRegistry,
@@ -488,10 +513,12 @@ public sealed class ViewModelsTests
 		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
-		using var streamSession = new StreamSessionService(windowRegistry);
+		using var streamService = new StreamService(service);
+		using var streamSession = new StreamSessionService(streamService, windowRegistry);
 		using var signals = new WorkspaceSignals();
 		using var propertyVm = new PropertyWindowViewModel(
 			service,
+			streamService,
 			history,
 			mappingStore,
 			windowRegistry,
@@ -507,6 +534,7 @@ public sealed class ViewModelsTests
 			"wave",
 			new PropertyDescriptor(2, "type", PropertyType.Enum8, false),
 			service,
+			streamService,
 			history,
 			mappingStore,
 			windowRegistry,
@@ -553,13 +581,15 @@ public sealed class ViewModelsTests
 		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
-		using var streamSession = new StreamSessionService(windowRegistry);
+		using var streamService = new StreamService(service);
+		using var streamSession = new StreamSessionService(streamService, windowRegistry);
 		using var signals = new WorkspaceSignals();
 		using var freqItem = new PropertyItemViewModel(
 			0,
 			"wave",
 			new PropertyDescriptor(0, "freq", PropertyType.F32, false),
 			service,
+			streamService,
 			history,
 			mappingStore,
 			windowRegistry,
@@ -570,6 +600,7 @@ public sealed class ViewModelsTests
 			"wave",
 			new PropertyDescriptor(1, "type", PropertyType.Enum8, false),
 			service,
+			streamService,
 			history,
 			mappingStore,
 			windowRegistry,
@@ -664,13 +695,15 @@ public sealed class ViewModelsTests
 		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
-		using var streamSession = new StreamSessionService(windowRegistry);
+		using var streamService = new StreamService(service);
+		using var streamSession = new StreamSessionService(streamService, windowRegistry);
 		using var signals = new WorkspaceSignals();
 		using var motorLeftMode = new PropertyItemViewModel(
 			0,
 			"motor_left",
 			new PropertyDescriptor(0, "mode", PropertyType.Enum8, false),
 			service,
+			streamService,
 			history,
 			mappingStore,
 			windowRegistry,
@@ -681,6 +714,7 @@ public sealed class ViewModelsTests
 			"motor_right",
 			new PropertyDescriptor(0, "mode", PropertyType.Enum8, false),
 			service,
+			streamService,
 			history,
 			mappingStore,
 			windowRegistry,
@@ -691,6 +725,7 @@ public sealed class ViewModelsTests
 			"wave",
 			new PropertyDescriptor(0, "type", PropertyType.Enum8, false),
 			service,
+			streamService,
 			history,
 			mappingStore,
 			windowRegistry,
@@ -736,10 +771,12 @@ public sealed class ViewModelsTests
 		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
-		using var streamSession = new StreamSessionService(windowRegistry);
+		using var streamService = new StreamService(service);
+		using var streamSession = new StreamSessionService(streamService, windowRegistry);
 		using var signals = new WorkspaceSignals();
 		using var propertyVm = new PropertyWindowViewModel(
 			service,
+			streamService,
 			history,
 			mappingStore,
 			windowRegistry,
@@ -774,6 +811,262 @@ public sealed class ViewModelsTests
 		await WaitUntilAsync(
 			() => propertyVm.Instances.Value.Length == 1
 				&& propertyVm.Instances.Value[0].Properties.Length == 2);
+	}
+
+	[Fact]
+	public async Task WatchUpdatesPropertyWithThrottleAndPausesStreamWithoutUnbinding()
+	{
+		var service = new FakeTuningService();
+		var csv = new FakeCsvExportService();
+		var history = new PropertyEditHistory();
+		using var mappingStore = new MappingStoreService();
+		using var windowRegistry = new WaveformWindowRegistry();
+		using var streamService = new StreamService(service);
+		using var streamSession = new StreamSessionService(streamService, windowRegistry);
+		using var signals = new WorkspaceSignals();
+
+		windowRegistry.CreateWaveformWindow();
+		var windowConfig = windowRegistry.WaveformWindows.Value[0];
+		using var waveformVm = new WaveformWindowViewModel(
+				service,
+				streamService,
+				csv,
+				windowRegistry,
+				streamSession,
+				mappingStore,
+				signals)
+			.Initialize(windowConfig);
+		using var item = new PropertyItemViewModel(
+			0,
+			"wave",
+			new PropertyDescriptor(0, "freq", PropertyType.F32, false),
+			service,
+			streamService,
+			history,
+			mappingStore,
+			windowRegistry,
+			streamSession,
+			signals);
+
+		var propertyUpdates = new List<string>();
+		using var subProp = item.CurrentValueText
+			.AsObservable()
+			.Skip(1)
+			.Subscribe(propertyUpdates.Add);
+
+		var waveformSamples = new List<StreamSample>();
+		using var subWave = waveformVm.Samples.Subscribe(waveformSamples.Add);
+
+		item.EditValueText.Value = "99.9";
+		item.IsSubscribed.Value = true;
+		item.PeriodMs.Value = 20;
+		item.AssignedWaveformWindowTitle.Value = windowConfig.Title;
+		item.ApplyStreamCommand.Execute(Unit.Default);
+
+		await WaitUntilAsync(() => service.SetStreamCalls.Count == 1);
+		var enabledConfig = service.SetStreamCalls[0];
+		Assert.True(enabledConfig.Enabled);
+		uint streamId = enabledConfig.StreamId;
+		Assert.Equal(streamId, item.ActiveStreamId);
+		_ = Assert.Single(waveformVm.Series.Value);
+		Assert.True(waveformVm.Series.Value[0].Enabled.Value);
+
+		// Burst of samples should be throttled to the latest value via ThrottleLast
+		service.EmitSample(new StreamSample(streamId, 0, 10, 1.0f));
+		service.EmitSample(new StreamSample(streamId, 1, 30, 2.0f));
+		service.EmitSample(new StreamSample(streamId, 2, 50, 3.5f));
+		await WaitUntilAsync(() => item.CurrentValueText.Value == "3.5");
+		_ = Assert.Single(propertyUpdates);
+		Assert.Equal("99.9", item.EditValueText.Value);
+		Assert.Equal(3, waveformSamples.Count);
+
+		// Unchecking Watch and clicking Bind pauses stream while keeping binding
+		item.IsSubscribed.Value = false;
+		item.ApplyStreamCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => service.SetStreamCalls.Count == 2);
+
+		var pausedConfig = service.SetStreamCalls[1];
+		Assert.False(pausedConfig.Enabled);
+		Assert.Equal(streamId, pausedConfig.StreamId);
+		Assert.Empty(service.RemoveStreamCalls);
+		Assert.Equal(streamId, item.ActiveStreamId);
+		Assert.Equal(windowConfig.Title, item.AssignedWaveformWindowTitle.Value);
+		_ = Assert.Single(waveformVm.Series.Value);
+		Assert.False(waveformVm.Series.Value[0].Enabled.Value);
+
+		// Samples arriving after pause must be ignored by both Property and Waveform
+		service.EmitSample(new StreamSample(streamId, 3, 70, 8.0f));
+		await Task.Delay(180);
+		Assert.Equal("3.5", item.CurrentValueText.Value);
+		Assert.Equal(3, waveformSamples.Count);
+
+		// Re-enabling Watch resumes the same StreamId on both Property and Waveform
+		item.IsSubscribed.Value = true;
+		item.ApplyStreamCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => service.SetStreamCalls.Count == 3);
+
+		var resumedConfig = service.SetStreamCalls[2];
+		Assert.True(resumedConfig.Enabled);
+		Assert.Equal(streamId, resumedConfig.StreamId);
+		Assert.True(waveformVm.Series.Value[0].Enabled.Value);
+
+		service.EmitSample(new StreamSample(streamId, 4, 90, 5.25f));
+		await WaitUntilAsync(() => item.CurrentValueText.Value == "5.25");
+		Assert.Equal(4, waveformSamples.Count);
+	}
+
+	[Fact]
+	public async Task StreamSlotsAllocateFromZeroEvictLruPausedAndRejectWhenAllActive()
+	{
+		var service = new FakeTuningService();
+		var history = new PropertyEditHistory();
+		using var mappingStore = new MappingStoreService();
+		using var windowRegistry = new WaveformWindowRegistry();
+		using var streamService = new StreamService(service);
+		using var streamSession = new StreamSessionService(streamService, windowRegistry);
+		using var signals = new WorkspaceSignals();
+		streamService.SetMaxStreams(2);
+
+		windowRegistry.CreateWaveformWindow();
+		string windowTitle = windowRegistry.WaveformWindows.Value[0].Title;
+		var statuses = new List<string?>();
+		using var subStatus = signals.StatusNotification.Subscribe(statuses.Add);
+
+		using var itemA = new PropertyItemViewModel(
+			0, "wave", new PropertyDescriptor(0, "a", PropertyType.F32, false),
+			service, streamService, history, mappingStore, windowRegistry, streamSession, signals);
+		using var itemB = new PropertyItemViewModel(
+			0, "wave", new PropertyDescriptor(1, "b", PropertyType.F32, false),
+			service, streamService, history, mappingStore, windowRegistry, streamSession, signals);
+		using var itemC = new PropertyItemViewModel(
+			0, "wave", new PropertyDescriptor(2, "c", PropertyType.F32, false),
+			service, streamService, history, mappingStore, windowRegistry, streamSession, signals);
+
+		// Slots allocate starting from 0 per protocol [0, max_streams)
+		itemA.IsSubscribed.Value = true;
+		itemA.AssignedWaveformWindowTitle.Value = windowTitle;
+		itemA.ApplyStreamCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => itemA.ActiveStreamId == 0u);
+
+		itemB.IsSubscribed.Value = true;
+		itemB.ApplyStreamCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => itemB.ActiveStreamId == 1u);
+
+		// All slots actively enabled: opening itemC must fail explicitly
+		itemC.IsSubscribed.Value = true;
+		itemC.ApplyStreamCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => itemC.ErrorMessage.Value is not null);
+		Assert.Null(itemC.ActiveStreamId);
+		Assert.Contains("2", itemC.ErrorMessage.Value);
+
+		// Pause itemA (older) then itemB (newer); itemA must be evicted first
+		itemA.IsSubscribed.Value = false;
+		itemA.ApplyStreamCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => streamSession.PausedStreamCount.Value == 1);
+
+		itemB.IsSubscribed.Value = false;
+		itemB.ApplyStreamCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => streamSession.PausedStreamCount.Value == 2);
+
+		itemC.ApplyStreamCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => itemC.ActiveStreamId == 0u);
+
+		Assert.Contains(0u, service.RemoveStreamCalls);
+		Assert.Null(itemA.ActiveStreamId);
+		Assert.False(itemA.HasActiveStream.Value);
+		Assert.Equal(string.Empty, itemA.AssignedWaveformWindowTitle.Value);
+		Assert.Equal(1u, itemB.ActiveStreamId);
+		Assert.Empty(windowRegistry.WaveformWindows.Value[0].StreamIds);
+		_ = Assert.Single(statuses);
+		Assert.Contains("wave.a", statuses[0]);
+	}
+
+	[Fact]
+	public async Task ManualReleasePausedClearStreamsAndSingleRowReleaseSyncState()
+	{
+		var service = new FakeTuningService();
+		var presets = new FakePresetService();
+		var csv = new FakeCsvExportService();
+		var history = new PropertyEditHistory();
+		using var mappingStore = new MappingStoreService();
+		using var windowRegistry = new WaveformWindowRegistry();
+		using var streamService = new StreamService(service);
+		using var streamSession = new StreamSessionService(streamService, windowRegistry);
+		using var signals = new WorkspaceSignals();
+		using var connection = new ConnectionViewModel(service);
+		using var vm = new MainViewModel(
+			service,
+			streamService,
+			presets,
+			mappingStore,
+			windowRegistry,
+			streamSession,
+			signals,
+			connection,
+			() => new PropertyWindowViewModel(
+				service, streamService, history, mappingStore, windowRegistry, streamSession, signals),
+			() => new WaveformWindowViewModel(
+				service, streamService, csv, windowRegistry, streamSession, mappingStore, signals));
+
+		connection.ConnectCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => connection.State.Value == ConnectionState.Connected);
+		Assert.Equal(16u, streamService.MaxStreams.CurrentValue);
+
+		using var itemA = new PropertyItemViewModel(
+			0, "wave", new PropertyDescriptor(0, "a", PropertyType.F32, false),
+			service, streamService, history, mappingStore, windowRegistry, streamSession, signals);
+		using var itemB = new PropertyItemViewModel(
+			0, "wave", new PropertyDescriptor(1, "b", PropertyType.F32, false),
+			service, streamService, history, mappingStore, windowRegistry, streamSession, signals);
+		using var itemC = new PropertyItemViewModel(
+			0, "wave", new PropertyDescriptor(2, "c", PropertyType.F32, false),
+			service, streamService, history, mappingStore, windowRegistry, streamSession, signals);
+
+		Assert.False(vm.ReleasePausedStreamsCommand.CanExecute());
+		Assert.False(vm.ClearStreamsCommand.CanExecute());
+
+		itemA.IsSubscribed.Value = true;
+		itemA.ApplyStreamCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => itemA.ActiveStreamId == 0u);
+
+		itemB.IsSubscribed.Value = true;
+		itemB.ApplyStreamCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => itemB.ActiveStreamId == 1u);
+
+		itemC.IsSubscribed.Value = true;
+		itemC.ApplyStreamCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => itemC.ActiveStreamId == 2u);
+
+		Assert.Equal(3, vm.AllocatedStreamCount.Value);
+		Assert.Equal(0, vm.PausedStreamCount.Value);
+		Assert.False(vm.ReleasePausedStreamsCommand.CanExecute());
+		Assert.True(vm.ClearStreamsCommand.CanExecute());
+
+		// Single-row Release frees itemC immediately
+		itemC.ReleaseStreamCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => itemC.ActiveStreamId is null);
+		Assert.Contains(2u, service.RemoveStreamCalls);
+		Assert.Equal(2, vm.AllocatedStreamCount.Value);
+
+		// Pause itemA and run Release Paused: removes itemA, keeps itemB active
+		itemA.IsSubscribed.Value = false;
+		itemA.ApplyStreamCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => vm.PausedStreamCount.Value == 1);
+		Assert.True(vm.ReleasePausedStreamsCommand.CanExecute());
+
+		vm.ReleasePausedStreamsCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => vm.AllocatedStreamCount.Value == 1);
+		Assert.Contains(0u, service.RemoveStreamCalls);
+		Assert.Null(itemA.ActiveStreamId);
+		Assert.Equal(1u, itemB.ActiveStreamId);
+
+		// Clear Streams removes remaining itemB and resets counts
+		vm.ClearStreamsCommand.Execute(Unit.Default);
+		await WaitUntilAsync(() => vm.AllocatedStreamCount.Value == 0);
+		Assert.Equal(1, service.ClearStreamsCalls);
+		Assert.Null(itemB.ActiveStreamId);
+		Assert.False(vm.ClearStreamsCommand.CanExecute());
+		Assert.Equal(Strings.ClearedAllStreams, vm.StatusMessage.Value);
 	}
 
 	static async Task WaitUntilAsync(Func<bool> predicate, int timeoutMs = 2000)
@@ -848,18 +1141,31 @@ public sealed class ViewModelsTests
 			return Task.CompletedTask;
 		}
 
+		public List<StreamConfig> SetStreamCalls { get; } = [];
+		public List<uint> RemoveStreamCalls { get; } = [];
+		public int ClearStreamsCalls { get; private set; }
+
 		public Task SetStreamAsync(
 			StreamConfig config,
 			CancellationToken cancellationToken = default)
-			=> Task.CompletedTask;
+		{
+			SetStreamCalls.Add(config);
+			return Task.CompletedTask;
+		}
 
 		public Task RemoveStreamAsync(
 			uint streamId,
 			CancellationToken cancellationToken = default)
-			=> Task.CompletedTask;
+		{
+			RemoveStreamCalls.Add(streamId);
+			return Task.CompletedTask;
+		}
 
 		public Task ClearStreamsAsync(CancellationToken cancellationToken = default)
-			=> Task.CompletedTask;
+		{
+			ClearStreamsCalls++;
+			return Task.CompletedTask;
+		}
 
 		public Task SetStreamingEnabledAsync(
 			bool enabled,

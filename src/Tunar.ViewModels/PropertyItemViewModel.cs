@@ -1,18 +1,27 @@
 using System.Collections.Immutable;
+using System.Globalization;
+using System.Text;
 
 using R3;
 
 using Tunar.Core.Services;
 using Tunar.Models;
 using Tunar.ViewModels.Abstractions;
+using Tunar.ViewModels.Resources;
 
 namespace Tunar.ViewModels;
 
 public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 {
 	const uint DefaultPeriodMs = 10;
+	static readonly TimeSpan StreamUiUpdateInterval = TimeSpan.FromMilliseconds(100);
+	static readonly CompositeFormat MaxStreamsReachedFormat =
+		CompositeFormat.Parse(Strings.MaxStreamsReached);
+	static readonly CompositeFormat StreamEvictedFormat =
+		CompositeFormat.Parse(Strings.StreamEvicted);
 
 	readonly ITuningService tuningService;
+	readonly IStreamService streamService;
 	readonly PropertyEditHistory editHistory;
 	readonly MappingStoreService mappingStore;
 	readonly WaveformWindowRegistry windowRegistry;
@@ -20,6 +29,7 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 	readonly WorkspaceSignals signals;
 	readonly bool reReadAfterWrite;
 	readonly CompositeDisposable disposables = [];
+	readonly ReactiveProperty<StreamConfig?> activeStream = new(null);
 	readonly Subject<string> currentValueStream = new();
 	readonly Subject<string?> errorStream = new();
 
@@ -28,6 +38,7 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 		string instanceName,
 		PropertyDescriptor descriptor,
 		ITuningService tuningService,
+		IStreamService streamService,
 		PropertyEditHistory editHistory,
 		MappingStoreService mappingStore,
 		WaveformWindowRegistry windowRegistry,
@@ -42,6 +53,7 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 		IsReadOnly = descriptor.ReadOnly;
 
 		this.tuningService = tuningService;
+		this.streamService = streamService;
 		this.editHistory = editHistory;
 		this.mappingStore = mappingStore;
 		this.windowRegistry = windowRegistry;
@@ -49,12 +61,28 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 		this.signals = signals;
 		this.reReadAfterWrite = reReadAfterWrite;
 
+		_ = activeStream.AddTo(disposables);
 		_ = currentValueStream.AddTo(disposables);
 		_ = errorStream.AddTo(disposables);
 		_ = EditValueText.AddTo(disposables);
 		_ = IsSubscribed.AddTo(disposables);
 		_ = PeriodMs.AddTo(disposables);
 		_ = AssignedWaveformWindowTitle.AddTo(disposables);
+
+		// ThrottleLast inside Switch discards pending buffered samples on disable
+		_ = activeStream
+			.Select(static config => config is { Enabled: true } enabled
+				? (uint?)enabled.StreamId
+				: null)
+			.DistinctUntilChanged()
+			.Select(id => id is uint streamId
+				? tuningService.StreamData
+					.Where(sample => sample.StreamId == streamId)
+					.ThrottleLast(StreamUiUpdateInterval)
+				: Observable.Empty<StreamSample>())
+			.Switch()
+			.Subscribe(sample => ApplyStreamValue(sample.Value))
+			.AddTo(disposables);
 
 		DisplayName = mappingStore.MappingsChanged
 			.Select(_ => ResolveDisplayName())
@@ -85,9 +113,19 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 			.SubscribeAwait(async (_, ct) => await WriteAsync(ct), AwaitOperation.Drop)
 			.AddTo(disposables);
 
+		HasActiveStream = activeStream
+			.Select(static config => config is not null)
+			.ToReadOnlyBindableReactiveProperty(false)
+			.AddTo(disposables);
+
 		ApplyStreamCommand = new ReactiveCommand<Unit>().AddTo(disposables);
 		_ = ApplyStreamCommand
 			.SubscribeAwait(async (_, ct) => await ApplyStreamAsync(ct), AwaitOperation.Drop)
+			.AddTo(disposables);
+
+		ReleaseStreamCommand = new ReactiveCommand<Unit>().AddTo(disposables);
+		_ = ReleaseStreamCommand
+			.SubscribeAwait(async (_, ct) => await ReleaseStreamAsync(ct), AwaitOperation.Drop)
 			.AddTo(disposables);
 
 		AliasText = new BindableReactiveProperty<string>(
@@ -134,7 +172,7 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 				})
 			.AddTo(disposables);
 
-		_ = windowRegistry.StreamRemovedFromWindow
+		_ = streamSession.StreamRemoved
 			.Where(streamId => ActiveStreamId == streamId)
 			.Subscribe(_ => SyncStreamState(null))
 			.AddTo(disposables);
@@ -162,12 +200,14 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 	public BindableReactiveProperty<string> AssignedWaveformWindowTitle { get; }
 		= new(string.Empty);
 	public IReadOnlyBindableReactiveProperty<string?> ErrorMessage { get; }
+	public IReadOnlyBindableReactiveProperty<bool> HasActiveStream { get; }
 	public ReactiveCommand<Unit> ReadCommand { get; }
 	public ReactiveCommand<Unit> WriteCommand { get; }
 	public ReactiveCommand<Unit> ApplyStreamCommand { get; }
+	public ReactiveCommand<Unit> ReleaseStreamCommand { get; }
 
 	public PropertyValue? LastValue { get; private set; }
-	public uint? ActiveStreamId { get; private set; }
+	public uint? ActiveStreamId => activeStream.Value?.StreamId;
 
 	public string Label => $"{InstanceName}.{Name}";
 
@@ -187,19 +227,25 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 	{
 		if (config is null)
 		{
-			ActiveStreamId = null;
+			activeStream.Value = null;
 			IsSubscribed.Value = false;
 			AssignedWaveformWindowTitle.Value = string.Empty;
 			return;
 		}
 
-		ActiveStreamId = config.StreamId;
+		activeStream.Value = config;
 		PeriodMs.Value = config.PeriodMs;
 		IsSubscribed.Value = config.Enabled;
 		AssignedWaveformWindowTitle.Value = assignedWindowTitle ?? string.Empty;
 	}
 
 	public void Dispose() => disposables.Dispose();
+
+	void ApplyStreamValue(PropertyValue value)
+	{
+		LastValue = value;
+		currentValueStream.OnNext(PropertyValueParser.Format(value, CurrentEnumLabels));
+	}
 
 	string ResolveDisplayName()
 		=> mappingStore.GetPropertyDisplayName(InstanceName, Name);
@@ -290,29 +336,76 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 		{
 			if (IsSubscribed.Value)
 			{
-				uint streamId = ActiveStreamId ?? streamSession.AllocateStreamId();
 				uint periodMs = PeriodMs.Value == 0 ? DefaultPeriodMs : PeriodMs.Value;
 				PeriodMs.Value = periodMs;
 
-				var config = new StreamConfig(streamId, Target, periodMs, true);
-				await tuningService
-					.SetStreamAsync(config, cancellationToken)
+				var result = await streamService
+					.EnableStreamAsync(
+						Target,
+						Label,
+						periodMs,
+						ActiveStreamId,
+						cancellationToken)
 					.ConfigureAwait(false);
 
-				ActiveStreamId = streamId;
+				if (result.Evicted is { } evicted)
+				{
+					signals.NotifyStatus(string.Format(
+						CultureInfo.CurrentCulture,
+						StreamEvictedFormat,
+						evicted.Label,
+						evicted.StreamId));
+				}
+
+				activeStream.Value = result.Config;
 				int? targetWindowId = windowRegistry.FindWindowIdByTitle(
 					AssignedWaveformWindowTitle.Value);
-				streamSession.UpsertStream(config, Label, targetWindowId);
+				streamSession.AssignStreamToWindow(result.Config.StreamId, targetWindowId);
 			}
-			else if (ActiveStreamId is uint existingId)
+			else if (activeStream.Value is { } existing)
 			{
-				await tuningService
-					.RemoveStreamAsync(existingId, cancellationToken)
+				uint periodMs = PeriodMs.Value == 0 ? existing.PeriodMs : PeriodMs.Value;
+				PeriodMs.Value = periodMs;
+
+				var disabledConfig = await streamService
+					.PauseStreamAsync(existing.StreamId, periodMs, cancellationToken)
 					.ConfigureAwait(false);
 
-				ActiveStreamId = null;
-				streamSession.RemoveStreamByTarget(Target);
+				activeStream.Value = disabledConfig;
+				int? targetWindowId = windowRegistry.FindWindowIdByTitle(
+					AssignedWaveformWindowTitle.Value);
+				streamSession.AssignStreamToWindow(disabledConfig.StreamId, targetWindowId);
 			}
+		}
+		catch (StreamCapacityException ex)
+		{
+			errorStream.OnNext(string.Format(
+				CultureInfo.CurrentCulture,
+				MaxStreamsReachedFormat,
+				ex.MaxStreams));
+		}
+		catch (OperationCanceledException)
+		{
+		}
+		catch (Exception ex)
+		{
+			errorStream.OnNext(ex.Message);
+		}
+	}
+
+	async ValueTask ReleaseStreamAsync(CancellationToken cancellationToken)
+	{
+		if (activeStream.Value is not { } existing)
+		{
+			return;
+		}
+
+		errorStream.OnNext(null);
+		try
+		{
+			_ = await streamService
+				.ReleaseStreamAsync(existing.StreamId, cancellationToken)
+				.ConfigureAwait(false);
 		}
 		catch (OperationCanceledException)
 		{

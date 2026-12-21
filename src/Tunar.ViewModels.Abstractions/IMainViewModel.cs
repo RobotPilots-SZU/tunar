@@ -12,9 +12,13 @@ public interface IMainViewModel : IDisposable
 {
 	IConnectionViewModel Connection { get; }
 	IReadOnlyBindableReactiveProperty<bool> IsStreamingEnabled { get; }
+	IReadOnlyBindableReactiveProperty<int> AllocatedStreamCount { get; }
+	IReadOnlyBindableReactiveProperty<int> PausedStreamCount { get; }
 	IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
 	IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>> WaveformWindows { get; }
 	ReactiveCommand<Unit> ToggleStreamingCommand { get; }
+	ReactiveCommand<Unit> ReleasePausedStreamsCommand { get; }
+	ReactiveCommand<Unit> ClearStreamsCommand { get; }
 	ReactiveCommand<string> SavePresetCommand { get; }
 	ReactiveCommand<string> LoadPresetCommand { get; }
 	ReactiveCommand<Unit> OpenPropertyWindowCommand { get; }

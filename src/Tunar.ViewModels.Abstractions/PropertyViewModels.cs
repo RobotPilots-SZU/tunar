@@ -22,9 +22,11 @@ public interface IPropertyItemViewModel
 	BindableReactiveProperty<uint> PeriodMs { get; }
 	BindableReactiveProperty<string> AssignedWaveformWindowTitle { get; }
 	IReadOnlyBindableReactiveProperty<string?> ErrorMessage { get; }
+	IReadOnlyBindableReactiveProperty<bool> HasActiveStream { get; }
 	ReactiveCommand<Unit> ReadCommand { get; }
 	ReactiveCommand<Unit> WriteCommand { get; }
 	ReactiveCommand<Unit> ApplyStreamCommand { get; }
+	ReactiveCommand<Unit> ReleaseStreamCommand { get; }
 }
 
 public sealed record InstanceViewModel(

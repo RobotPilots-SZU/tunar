@@ -12,6 +12,8 @@ public sealed class DesignMainViewModel : IMainViewModel
 {
 	readonly DesignConnectionViewModel connection = new();
 	readonly BindableReactiveProperty<bool> isStreamingEnabled = new(true);
+	readonly BindableReactiveProperty<int> allocatedStreamCount = new(4);
+	readonly BindableReactiveProperty<int> pausedStreamCount = new(1);
 	readonly BindableReactiveProperty<string?> statusMessage = new("Design mode");
 	readonly BindableReactiveProperty<ImmutableArray<WaveformWindowConfig>> waveformWindows =
 		new([new WaveformWindowConfig(1, "Waveform 1", [1, 2, 3, 4])]);
@@ -31,6 +33,23 @@ public sealed class DesignMainViewModel : IMainViewModel
 			statusMessage.Value = isStreamingEnabled.Value
 				? "Streaming enabled"
 				: "Streaming paused";
+		}).AddTo(ref disposables);
+
+		ReleasePausedStreamsCommand = new ReactiveCommand<Unit>();
+		_ = ReleasePausedStreamsCommand.Subscribe(_ =>
+		{
+			int released = pausedStreamCount.Value;
+			allocatedStreamCount.Value = Math.Max(0, allocatedStreamCount.Value - released);
+			pausedStreamCount.Value = 0;
+			statusMessage.Value = $"Released {released} paused stream(s) (mock)";
+		}).AddTo(ref disposables);
+
+		ClearStreamsCommand = new ReactiveCommand<Unit>();
+		_ = ClearStreamsCommand.Subscribe(_ =>
+		{
+			allocatedStreamCount.Value = 0;
+			pausedStreamCount.Value = 0;
+			statusMessage.Value = "Cleared all streams (mock)";
 		}).AddTo(ref disposables);
 
 		SavePresetCommand = new ReactiveCommand<string>();
@@ -113,12 +132,20 @@ public sealed class DesignMainViewModel : IMainViewModel
 
 	public IReadOnlyBindableReactiveProperty<bool> IsStreamingEnabled => isStreamingEnabled;
 
+	public IReadOnlyBindableReactiveProperty<int> AllocatedStreamCount => allocatedStreamCount;
+
+	public IReadOnlyBindableReactiveProperty<int> PausedStreamCount => pausedStreamCount;
+
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage => statusMessage;
 
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
 		WaveformWindows => waveformWindows;
 
 	public ReactiveCommand<Unit> ToggleStreamingCommand { get; }
+
+	public ReactiveCommand<Unit> ReleasePausedStreamsCommand { get; }
+
+	public ReactiveCommand<Unit> ClearStreamsCommand { get; }
 
 	public ReactiveCommand<string> SavePresetCommand { get; }
 
@@ -144,6 +171,8 @@ public sealed class DesignMainViewModel : IMainViewModel
 	{
 		disposables.Dispose();
 		ToggleStreamingCommand.Dispose();
+		ReleasePausedStreamsCommand.Dispose();
+		ClearStreamsCommand.Dispose();
 		SavePresetCommand.Dispose();
 		LoadPresetCommand.Dispose();
 		OpenPropertyWindowCommand.Dispose();
@@ -161,6 +190,8 @@ public sealed class DesignMainViewModel : IMainViewModel
 		waveformWindowVms.Clear();
 		connection.Dispose();
 		isStreamingEnabled.Dispose();
+		allocatedStreamCount.Dispose();
+		pausedStreamCount.Dispose();
 		statusMessage.Dispose();
 		waveformWindows.Dispose();
 		propertyWindowRequested.Dispose();

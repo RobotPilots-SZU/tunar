@@ -30,6 +30,12 @@
 	<x:String x:Key="String.Main.StreamCountLabel">Streams:</x:String>
 	<x:String x:Key="String.Main.CapabilitiesHeader">Device</x:String>
 	<x:String x:Key="String.Main.MaxStreamsLabel">Max Streams:</x:String>
+	<x:String x:Key="String.Main.StreamUsageLabel">Streams:</x:String>
+	<x:String x:Key="String.Main.PausedStreamsLabel">Paused:</x:String>
+	<x:String x:Key="String.Main.ReleasePaused">Release Paused</x:String>
+	<x:String x:Key="String.Main.ReleasePausedTooltip">Remove all paused streams from the device to free stream ID slots</x:String>
+	<x:String x:Key="String.Main.ClearStreams">Clear Streams</x:String>
+	<x:String x:Key="String.Main.ClearStreamsTooltip">Remove all streams from the device and unbind them from waveform windows</x:String>
 	<x:String x:Key="String.Main.MinPeriodLabel">Min Period (ms):</x:String>
 
 	<x:String x:Key="String.Property.Title">Properties</x:String>
@@ -43,7 +49,7 @@
 	<x:String x:Key="String.Property.Header.Actions">Actions</x:String>
 	<x:String x:Key="String.Property.Header.ActionsTooltip">Single-shot Read or Write property on the device</x:String>
 	<x:String x:Key="String.Property.Header.Stream">Watch</x:String>
-	<x:String x:Key="String.Property.Header.StreamTooltip">Enable periodic device-side streaming for this property</x:String>
+	<x:String x:Key="String.Property.Header.StreamTooltip">Toggle periodic device-side streaming and live Property updates (takes effect when you click Bind; unchecking pauses the stream while keeping its Stream ID and waveform binding)</x:String>
 	<x:String x:Key="String.Property.Header.PeriodMs">Interval (ms)</x:String>
 	<x:String x:Key="String.Property.Header.PeriodMsTooltip">Sampling interval in milliseconds (lower = higher frequency)</x:String>
 	<x:String x:Key="String.Property.Header.Window">Waveform</x:String>
@@ -53,7 +59,9 @@
 	<x:String x:Key="String.Property.Read">Read</x:String>
 	<x:String x:Key="String.Property.Write">Write</x:String>
 	<x:String x:Key="String.Property.ApplyStream">Bind</x:String>
-	<x:String x:Key="String.Property.ApplyStreamTooltip">Apply watch state, interval, and assign/move this stream to the selected waveform window</x:String>
+	<x:String x:Key="String.Property.ApplyStreamTooltip">Apply Watch, Interval (ms), and Waveform settings together. Sends SetStream to enable or pause this stream (paused streams keep their Stream ID and waveform binding), enables live Property value updates (~10 Hz), and assigns/moves/unbinds the stream for the selected waveform window (leave Waveform empty for Property-only watch)</x:String>
+	<x:String x:Key="String.Property.ReleaseStream">Release</x:String>
+	<x:String x:Key="String.Property.ReleaseStreamTooltip">Remove this stream from the device, free its Stream ID slot, and unbind it from any waveform window</x:String>
 	<x:String x:Key="String.Property.ReadOnlyBadge">RO</x:String>
 	<x:String x:Key="String.Property.PeriodTooltip">Sampling interval in milliseconds (lower = higher frequency)</x:String>
 	<x:String x:Key="String.Property.WindowTooltip">Target waveform window id (moves stream if assigned elsewhere)</x:String>

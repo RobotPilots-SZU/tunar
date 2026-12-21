@@ -13,6 +13,7 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 	readonly BindableReactiveProperty<ImmutableArray<string>> enumOptions;
 	readonly BindableReactiveProperty<string> currentValueText;
 	readonly BindableReactiveProperty<string?> errorMessage = new(null);
+	readonly BindableReactiveProperty<bool> hasActiveStream;
 	readonly Action<DesignPropertyItemViewModel>? onWrite;
 	readonly Action<DesignPropertyItemViewModel>? onStreamApply;
 	DisposableBag disposables;
@@ -48,6 +49,7 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 		currentValueText = new BindableReactiveProperty<string>(initialValue);
 		EditValueText = new BindableReactiveProperty<string>(initialValue);
 		IsSubscribed = new BindableReactiveProperty<bool>(initialSubscribed);
+		hasActiveStream = new BindableReactiveProperty<bool>(initialSubscribed);
 		PeriodMs = new BindableReactiveProperty<uint>(initialPeriodMs);
 		AssignedWaveformWindowTitle = new BindableReactiveProperty<string>(string.Empty);
 
@@ -76,7 +78,21 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 		_ = ApplyStreamCommand.Subscribe(_ =>
 		{
 			errorMessage.Value = null;
+			if (IsSubscribed.Value)
+			{
+				hasActiveStream.Value = true;
+			}
+
 			this.onStreamApply?.Invoke(this);
+		}).AddTo(ref disposables);
+
+		ReleaseStreamCommand = new ReactiveCommand<Unit>();
+		_ = ReleaseStreamCommand.Subscribe(_ =>
+		{
+			errorMessage.Value = null;
+			hasActiveStream.Value = false;
+			IsSubscribed.Value = false;
+			AssignedWaveformWindowTitle.Value = string.Empty;
 		}).AddTo(ref disposables);
 	}
 
@@ -108,11 +124,15 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 
 	public IReadOnlyBindableReactiveProperty<string?> ErrorMessage => errorMessage;
 
+	public IReadOnlyBindableReactiveProperty<bool> HasActiveStream => hasActiveStream;
+
 	public ReactiveCommand<Unit> ReadCommand { get; }
 
 	public ReactiveCommand<Unit> WriteCommand { get; }
 
 	public ReactiveCommand<Unit> ApplyStreamCommand { get; }
+
+	public ReactiveCommand<Unit> ReleaseStreamCommand { get; }
 
 	public void SetMockValue(string value) => currentValueText.Value = value;
 
@@ -122,6 +142,7 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 		ReadCommand.Dispose();
 		WriteCommand.Dispose();
 		ApplyStreamCommand.Dispose();
+		ReleaseStreamCommand.Dispose();
 		displayName.Dispose();
 		AliasText.Dispose();
 		enumOptions.Dispose();
@@ -131,5 +152,6 @@ public sealed class DesignPropertyItemViewModel : IPropertyItemViewModel, IDispo
 		PeriodMs.Dispose();
 		AssignedWaveformWindowTitle.Dispose();
 		errorMessage.Dispose();
+		hasActiveStream.Dispose();
 	}
 }

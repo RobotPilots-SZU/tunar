@@ -11,10 +11,12 @@ namespace Tunar.ViewModels;
 public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 {
 	readonly ITuningService tuningService;
+	readonly IStreamService streamService;
 	readonly ICsvExportService csvExportService;
 	readonly WaveformWindowRegistry windowRegistry;
 	readonly StreamSessionService streamSession;
 	readonly MappingStoreService mappingStore;
+	readonly WorkspaceSignals signals;
 	readonly CompositeDisposable disposables = [];
 	readonly Lock sync = new();
 	readonly HashSet<uint> activeStreamIds = [];
@@ -25,26 +27,32 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 	readonly Subject<int> recordedSampleCountStream = new();
 	readonly Subject<StreamSample> samples = new();
 	readonly Subject<Unit> cleared = new();
+	readonly Subject<IWaveformSeriesViewModel> removeSeriesRequested = new();
 	bool initialized;
 
 	public WaveformWindowViewModel(
 		ITuningService tuningService,
+		IStreamService streamService,
 		ICsvExportService csvExportService,
 		WaveformWindowRegistry windowRegistry,
 		StreamSessionService streamSession,
-		MappingStoreService mappingStore)
+		MappingStoreService mappingStore,
+		WorkspaceSignals signals)
 	{
 		this.tuningService = tuningService;
+		this.streamService = streamService;
 		this.csvExportService = csvExportService;
 		this.windowRegistry = windowRegistry;
 		this.streamSession = streamSession;
 		this.mappingStore = mappingStore;
+		this.signals = signals;
 
 		_ = titleStream.AddTo(disposables);
 		_ = seriesStream.AddTo(disposables);
 		_ = recordedSampleCountStream.AddTo(disposables);
 		_ = samples.AddTo(disposables);
 		_ = cleared.AddTo(disposables);
+		_ = removeSeriesRequested.AddTo(disposables);
 
 		Title = titleStream
 			.ToReadOnlyBindableReactiveProperty(string.Empty)
@@ -86,6 +94,10 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 		ExportCsvCommand = new ReactiveCommand<string>().AddTo(disposables);
 		_ = ExportCsvCommand
 			.SubscribeAwait(ExportCsvAsync, AwaitOperation.Drop)
+			.AddTo(disposables);
+
+		_ = removeSeriesRequested
+			.SubscribeAwait(RemoveSeriesAsync, AwaitOperation.Sequential)
 			.AddTo(disposables);
 	}
 
@@ -176,12 +188,17 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 
 			foreach (var (config, label) in list)
 			{
-				_ = activeStreamIds.Add(config.StreamId);
+				if (config.Enabled)
+				{
+					_ = activeStreamIds.Add(config.StreamId);
+				}
+
 				streamLabels[config.StreamId] = label;
 
 				if (existingById.TryGetValue(config.StreamId, out var existing)
 					&& existing.PeriodMs == config.PeriodMs
-					&& existing.Target == config.Target)
+					&& existing.Target == config.Target
+					&& existing.Enabled.Value == config.Enabled)
 				{
 					builder.Add(existing);
 					continue;
@@ -218,7 +235,32 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 		}
 	}
 
-	void RemoveSeries(IWaveformSeriesViewModel item)
+	void RemoveSeries(IWaveformSeriesViewModel item) => removeSeriesRequested.OnNext(item);
+
+	async ValueTask RemoveSeriesAsync(
+		IWaveformSeriesViewModel item,
+		CancellationToken cancellationToken)
+	{
+		try
+		{
+			_ = await streamService
+				.ReleaseStreamAsync(item.StreamId, cancellationToken)
+				.ConfigureAwait(false);
+		}
+		catch (OperationCanceledException)
+		{
+			return;
+		}
+		catch (Exception ex)
+		{
+			signals.NotifyStatus(ex.Message);
+			return;
+		}
+
+		RemoveSeriesLocally(item);
+	}
+
+	void RemoveSeriesLocally(IWaveformSeriesViewModel item)
 	{
 		bool removed;
 		ImmutableArray<IWaveformSeriesViewModel> nextSeries;
@@ -248,7 +290,6 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 		{
 			seriesStream.OnNext(nextSeries);
 			(item as IDisposable)?.Dispose();
-			streamSession.RemoveSeriesFromWindow(WindowId, item.StreamId);
 		}
 	}
 

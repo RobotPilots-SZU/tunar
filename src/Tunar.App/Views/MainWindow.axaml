@@ -74,23 +74,55 @@
 		        Classes="panel"
 		        Margin="0,0,0,8"
 		        IsVisible="{Binding Connection.Capabilities.Value, Converter={x:Static ObjectConverters.IsNotNull}}">
-			<StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-				<TextBlock Classes="header"
-				           VerticalAlignment="Center"
-				           Text="{DynamicResource String.Main.CapabilitiesHeader}" />
-				<StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-					<TextBlock Classes="caption"
-					           Text="{DynamicResource String.Main.MaxStreamsLabel}" />
-					<TextBlock Classes="caption"
-					           Text="{Binding Connection.Capabilities.Value.MaxStreams}" />
+			<Grid ColumnDefinitions="*,Auto">
+				<WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+					<TextBlock Classes="header"
+					           Margin="0,0,16,0"
+					           VerticalAlignment="Center"
+					           Text="{DynamicResource String.Main.CapabilitiesHeader}" />
+					<StackPanel Orientation="Horizontal"
+					            Margin="0,0,16,0"
+					            Spacing="4"
+					            VerticalAlignment="Center">
+						<TextBlock Classes="caption"
+						           Text="{DynamicResource String.Main.StreamUsageLabel}" />
+						<TextBlock Classes="caption"
+						           Text="{Binding AllocatedStreamCount.Value}" />
+						<TextBlock Classes="caption"
+						           Text="/" />
+						<TextBlock Classes="caption"
+						           Text="{Binding Connection.Capabilities.Value.MaxStreams}" />
+					</StackPanel>
+					<StackPanel Orientation="Horizontal"
+					            Margin="0,0,16,0"
+					            Spacing="4"
+					            VerticalAlignment="Center">
+						<TextBlock Classes="caption"
+						           Text="{DynamicResource String.Main.PausedStreamsLabel}" />
+						<TextBlock Classes="caption"
+						           Text="{Binding PausedStreamCount.Value}" />
+					</StackPanel>
+					<StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+						<TextBlock Classes="caption"
+						           Text="{DynamicResource String.Main.MinPeriodLabel}" />
+						<TextBlock Classes="caption"
+						           Text="{Binding Connection.Capabilities.Value.MinStreamPeriodMs}" />
+					</StackPanel>
+				</WrapPanel>
+				<StackPanel Grid.Column="1"
+				            Orientation="Horizontal"
+				            Spacing="6"
+				            VerticalAlignment="Center">
+					<Button Classes="compact"
+					        Content="{DynamicResource String.Main.ReleasePaused}"
+					        ToolTip.Tip="{DynamicResource String.Main.ReleasePausedTooltip}"
+					        Command="{Binding ReleasePausedStreamsCommand}" />
+					<Button Classes="compact"
+					        Content="{DynamicResource String.Main.ClearStreams}"
+					        ToolTip.Tip="{DynamicResource String.Main.ClearStreamsTooltip}"
+					        Command="{Binding ClearStreamsCommand}" />
 				</StackPanel>
-				<StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-					<TextBlock Classes="caption"
-					           Text="{DynamicResource String.Main.MinPeriodLabel}" />
-					<TextBlock Classes="caption"
-					           Text="{Binding Connection.Capabilities.Value.MinStreamPeriodMs}" />
-				</StackPanel>
-			</StackPanel>
+			</Grid>
 		</Border>
 
 		<!-- Global toolbar -->

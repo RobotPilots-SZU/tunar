@@ -27,6 +27,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 		CompositeFormat.Parse(Strings.EnumRulesSaved);
 
 	readonly ITuningService tuningService;
+	readonly IStreamService streamService;
 	readonly PropertyEditHistory editHistory;
 	readonly MappingStoreService mappingStore;
 	readonly WaveformWindowRegistry windowRegistry;
@@ -40,6 +41,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 
 	public PropertyWindowViewModel(
 		ITuningService tuningService,
+		IStreamService streamService,
 		PropertyEditHistory editHistory,
 		MappingStoreService mappingStore,
 		WaveformWindowRegistry windowRegistry,
@@ -47,6 +49,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 		WorkspaceSignals signals)
 	{
 		this.tuningService = tuningService;
+		this.streamService = streamService;
 		this.editHistory = editHistory;
 		this.mappingStore = mappingStore;
 		this.windowRegistry = windowRegistry;
@@ -349,7 +352,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 				.ListStreamsAsync(cancellationToken)
 				.ConfigureAwait(false);
 
-			var discoveredStreams = new List<(StreamConfig Config, string Label)>();
+			var discoveredStreams = new List<ManagedStreamEntry>();
 			var allItems = ImmutableArray.CreateBuilder<PropertyItemViewModel>();
 			var streamsByTarget = snapshot.Streams.ToDictionary(static s => s.Target);
 			var instanceBuilder = ImmutableArray.CreateBuilder<InstanceViewModel>(
@@ -366,6 +369,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 						instance.Name,
 						prop,
 						tuningService,
+						streamService,
 						editHistory,
 						mappingStore,
 						windowRegistry,
@@ -377,7 +381,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 						item.SyncStreamState(
 							existingStream,
 							windowRegistry.FindAssignedWindowTitle(existingStream.StreamId));
-						discoveredStreams.Add((existingStream, item.Label));
+						discoveredStreams.Add(new ManagedStreamEntry(existingStream, item.Label));
 					}
 
 					allItems.Add(item);
@@ -397,10 +401,8 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 					propBuilder.ToImmutable()));
 			}
 
-			streamSession.SetDiscoveredState(
-				discoveredStreams,
-				allItems.ToImmutable(),
-				snapshot.StreamingEnabled);
+			streamService.SyncSnapshot(snapshot.StreamingEnabled, discoveredStreams);
+			streamSession.SetPropertyItems(allItems.ToImmutable());
 			statusStream.OnNext(string.Format(
 				CultureInfo.CurrentCulture,
 				DiscoverCompletedFormat,

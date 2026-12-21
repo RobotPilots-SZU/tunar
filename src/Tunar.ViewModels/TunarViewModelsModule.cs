@@ -10,6 +10,7 @@ namespace Tunar.ViewModels;
 [Singleton<ITransport, TcpTransport>]
 [Singleton<ITuningProtocolClient>(Factory = nameof(CreateProtocolClient))]
 [Singleton<ITuningService, TuningService>]
+[Singleton<IStreamService, StreamService>]
 [Singleton<ICsvExportService, CsvExportService>]
 [Singleton<IPresetService, PresetService>]
 [Singleton<PropertyEditHistory>]
@@ -30,6 +31,7 @@ public interface ITunarViewModelsModule
 
 	static Func<PropertyWindowViewModel> CreatePropertyWindowFactory(
 		ITuningService tuningService,
+		IStreamService streamService,
 		PropertyEditHistory editHistory,
 		MappingStoreService mappingStore,
 		WaveformWindowRegistry windowRegistry,
@@ -37,6 +39,7 @@ public interface ITunarViewModelsModule
 		WorkspaceSignals signals)
 		=> () => new PropertyWindowViewModel(
 			tuningService,
+			streamService,
 			editHistory,
 			mappingStore,
 			windowRegistry,
@@ -45,14 +48,18 @@ public interface ITunarViewModelsModule
 
 	static Func<WaveformWindowViewModel> CreateWaveformWindowFactory(
 		ITuningService tuningService,
+		IStreamService streamService,
 		ICsvExportService csvExportService,
 		WaveformWindowRegistry windowRegistry,
 		StreamSessionService streamSession,
-		MappingStoreService mappingStore)
+		MappingStoreService mappingStore,
+		WorkspaceSignals signals)
 		=> () => new WaveformWindowViewModel(
 			tuningService,
+			streamService,
 			csvExportService,
 			windowRegistry,
 			streamSession,
-			mappingStore);
+			mappingStore,
+			signals);
 }
