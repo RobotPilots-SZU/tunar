@@ -2,6 +2,9 @@
 	<PropertyGroup>
 		<TargetFramework>net11.0</TargetFramework>
 		<LangVersion>15</LangVersion>
+		<VersionPrefix>27.0.0</VersionPrefix>
+		<VersionSuffix>a</VersionSuffix>
+		<InformationalVersion>27.0.0 a</InformationalVersion>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>

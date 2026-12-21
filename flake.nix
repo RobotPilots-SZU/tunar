@@ -5,7 +5,7 @@
     flake-parts.url = "github:hercules-ci/flake-parts";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     rp-proto = {
-      url = "github:RobotPilots-SZU/rp-proto/feat/tuning";
+      url = "github:RobotPilots-SZU/rp-proto";
       flake = false;
     };
   };

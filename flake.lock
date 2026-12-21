@@ -59,16 +59,15 @@
     "rp-proto": {
       "flake": false,
       "locked": {
-        "lastModified": 1797693201,
-        "narHash": "sha256-tmQbhb+UIwh6i+U+M9Z/OnYcbQTuBNh1Ww85IUmHhHQ=",
+        "lastModified": 1797873959,
+        "narHash": "sha256-xxrhEICwSFnQko5FA/9MfWpaTSb9PsIot1TFG7ihlJk=",
         "owner": "RobotPilots-SZU",
         "repo": "rp-proto",
-        "rev": "4025d6a1a1c9134ce6929425a22056b482e13719",
+        "rev": "8ee0035b40fd856d8c3c7897d4575a0cdfdbe7d3",
         "type": "github"
       },
       "original": {
         "owner": "RobotPilots-SZU",
-        "ref": "feat/tuning",
         "repo": "rp-proto",
         "type": "github"
       }
