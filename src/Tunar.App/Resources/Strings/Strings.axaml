@@ -5,7 +5,7 @@
 	<x:String x:Key="String.Connection.HostLabel">Host</x:String>
 	<x:String x:Key="String.Connection.HostPlaceholder">127.0.0.1</x:String>
 	<x:String x:Key="String.Connection.PortLabel">Port</x:String>
-	<x:String x:Key="String.Connection.PortPlaceholder">19002</x:String>
+	<x:String x:Key="String.Connection.PortPlaceholder">9093</x:String>
 	<x:String x:Key="String.Connection.Connect">Connect</x:String>
 	<x:String x:Key="String.Connection.Disconnect">Disconnect</x:String>
 	<x:String x:Key="String.Connection.StateLabel">State</x:String>

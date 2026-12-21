@@ -5,7 +5,7 @@ namespace Tunar.Protocol;
 public sealed class TcpTransport : ITransport
 {
 	public const string DefaultHost = "127.0.0.1";
-	public const int DefaultPort = 19002;
+	public const int DefaultPort = 9093;
 
 	readonly SemaphoreSlim writeLock = new(1, 1);
 	TcpClient? client;
