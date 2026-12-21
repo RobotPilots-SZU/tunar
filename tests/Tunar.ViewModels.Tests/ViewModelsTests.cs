@@ -826,7 +826,7 @@ public sealed class ViewModelsTests
 		using var signals = new WorkspaceSignals();
 
 		windowRegistry.CreateWaveformWindow();
-		var windowConfig = windowRegistry.WaveformWindows.Value[0];
+		var windowConfig = windowRegistry.WaveformWindows.CurrentValue[0];
 		using var waveformVm = new WaveformWindowViewModel(
 				service,
 				streamService,
@@ -928,7 +928,7 @@ public sealed class ViewModelsTests
 		streamService.SetMaxStreams(2);
 
 		windowRegistry.CreateWaveformWindow();
-		string windowTitle = windowRegistry.WaveformWindows.Value[0].Title;
+		string windowTitle = windowRegistry.WaveformWindows.CurrentValue[0].Title;
 		var statuses = new List<string?>();
 		using var subStatus = signals.StatusNotification.Subscribe(statuses.Add);
 
@@ -962,11 +962,11 @@ public sealed class ViewModelsTests
 		// Pause itemA (older) then itemB (newer); itemA must be evicted first
 		itemA.IsSubscribed.Value = false;
 		itemA.ApplyStreamCommand.Execute(Unit.Default);
-		await WaitUntilAsync(() => streamSession.PausedStreamCount.Value == 1);
+		await WaitUntilAsync(() => streamSession.PausedStreamCount.CurrentValue == 1);
 
 		itemB.IsSubscribed.Value = false;
 		itemB.ApplyStreamCommand.Execute(Unit.Default);
-		await WaitUntilAsync(() => streamSession.PausedStreamCount.Value == 2);
+		await WaitUntilAsync(() => streamSession.PausedStreamCount.CurrentValue == 2);
 
 		itemC.ApplyStreamCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => itemC.ActiveStreamId == 0u);
@@ -976,7 +976,7 @@ public sealed class ViewModelsTests
 		Assert.False(itemA.HasActiveStream.Value);
 		Assert.Equal(string.Empty, itemA.AssignedWaveformWindowTitle.Value);
 		Assert.Equal(1u, itemB.ActiveStreamId);
-		Assert.Empty(windowRegistry.WaveformWindows.Value[0].StreamIds);
+		Assert.Empty(windowRegistry.WaveformWindows.CurrentValue[0].StreamIds);
 		_ = Assert.Single(statuses);
 		Assert.Contains("wave.a", statuses[0]);
 	}

@@ -18,7 +18,7 @@ public sealed class WaveformWindowRegistry : IDisposable
 		CompositeFormat.Parse(Strings.WaveformWindowTitleFormat);
 
 	readonly CompositeDisposable disposables = [];
-	readonly Subject<ImmutableArray<WaveformWindowConfig>> waveformWindowsStream = new();
+	readonly ReactiveProperty<ImmutableArray<WaveformWindowConfig>> waveformWindows = new([]);
 	readonly Subject<int> waveformWindowRemoved = new();
 	readonly Subject<uint> streamRemovedFromWindow = new();
 
@@ -26,28 +26,21 @@ public sealed class WaveformWindowRegistry : IDisposable
 
 	public WaveformWindowRegistry()
 	{
-		_ = waveformWindowsStream.AddTo(disposables);
+		_ = waveformWindows.AddTo(disposables);
 		_ = waveformWindowRemoved.AddTo(disposables);
 		_ = streamRemovedFromWindow.AddTo(disposables);
 
-		var windowsShared = waveformWindowsStream.Publish();
-		WaveformWindows = windowsShared
-			.ToReadOnlyBindableReactiveProperty([])
-			.AddTo(disposables);
-		WaveformWindowTitles = windowsShared
+		WaveformWindowTitles = waveformWindows
 			.Select(static list => list.Select(static w => w.Title).ToImmutableArray())
-			.ToReadOnlyBindableReactiveProperty([])
+			.ToReadOnlyReactiveProperty([])
 			.AddTo(disposables);
-		_ = windowsShared.Connect().AddTo(disposables);
 	}
 
-	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
-		WaveformWindows
-	{ get; }
+	public ReadOnlyReactiveProperty<ImmutableArray<WaveformWindowConfig>> WaveformWindows
+		=> waveformWindows;
 	public Observable<ImmutableArray<WaveformWindowConfig>> WaveformWindowsChanged
-		=> waveformWindowsStream;
-	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> WaveformWindowTitles
-	{ get; }
+		=> waveformWindows.Skip(1);
+	public ReadOnlyReactiveProperty<ImmutableArray<string>> WaveformWindowTitles { get; }
 	public Observable<int> WaveformWindowRemoved => waveformWindowRemoved;
 	public Observable<uint> StreamRemovedFromWindow => streamRemovedFromWindow;
 
@@ -61,7 +54,7 @@ public sealed class WaveformWindowRegistry : IDisposable
 			id);
 
 		var config = new WaveformWindowConfig(id, title, []);
-		waveformWindowsStream.OnNext(WaveformWindows.Value.Add(config));
+		waveformWindows.Value = waveformWindows.Value.Add(config);
 	}
 
 	public void RenameWaveformWindow(int windowId, string newTitle)
@@ -72,7 +65,7 @@ public sealed class WaveformWindowRegistry : IDisposable
 			return;
 		}
 
-		var current = WaveformWindows.Value;
+		var current = waveformWindows.Value;
 		var builder = ImmutableArray.CreateBuilder<WaveformWindowConfig>(current.Length);
 		bool changed = false;
 
@@ -91,26 +84,26 @@ public sealed class WaveformWindowRegistry : IDisposable
 
 		if (changed)
 		{
-			waveformWindowsStream.OnNext(builder.ToImmutable());
+			waveformWindows.Value = builder.ToImmutable();
 		}
 	}
 
 	public void RemoveWaveformWindow(int windowId)
 	{
-		var current = WaveformWindows.Value;
+		var current = waveformWindows.Value;
 		var updated = current.RemoveAll(w => w.Id == windowId);
 		if (updated.Length == current.Length)
 		{
 			return;
 		}
 
-		waveformWindowsStream.OnNext(updated);
+		waveformWindows.Value = updated;
 		waveformWindowRemoved.OnNext(windowId);
 	}
 
 	public void ReplaceWaveformWindows(ImmutableArray<WaveformWindowConfig> windows)
 	{
-		foreach (var existing in WaveformWindows.Value)
+		foreach (var existing in waveformWindows.Value)
 		{
 			waveformWindowRemoved.OnNext(existing.Id);
 		}
@@ -122,12 +115,12 @@ public sealed class WaveformWindowRegistry : IDisposable
 				windows.Max(static w => w.Id));
 		}
 
-		waveformWindowsStream.OnNext(windows);
+		waveformWindows.Value = windows;
 	}
 
 	public void AssignStreamToWindow(uint streamId, int? targetWindowId)
 	{
-		var current = WaveformWindows.Value;
+		var current = waveformWindows.Value;
 		var builder = ImmutableArray.CreateBuilder<WaveformWindowConfig>(current.Length);
 		bool changed = false;
 
@@ -154,13 +147,13 @@ public sealed class WaveformWindowRegistry : IDisposable
 
 		if (changed)
 		{
-			waveformWindowsStream.OnNext(builder.ToImmutable());
+			waveformWindows.Value = builder.ToImmutable();
 		}
 	}
 
 	public bool RemoveSeriesFromWindow(int windowId, uint streamId)
 	{
-		var current = WaveformWindows.Value;
+		var current = waveformWindows.Value;
 		var builder = ImmutableArray.CreateBuilder<WaveformWindowConfig>(current.Length);
 		bool changed = false;
 
@@ -179,7 +172,7 @@ public sealed class WaveformWindowRegistry : IDisposable
 
 		if (changed)
 		{
-			waveformWindowsStream.OnNext(builder.ToImmutable());
+			waveformWindows.Value = builder.ToImmutable();
 			streamRemovedFromWindow.OnNext(streamId);
 		}
 
@@ -187,11 +180,11 @@ public sealed class WaveformWindowRegistry : IDisposable
 	}
 
 	public int? FindAssignedWindowId(uint streamId)
-		=> WaveformWindows.Value
+		=> waveformWindows.Value
 			.FirstOrDefault(window => window.StreamIds.Contains(streamId))?.Id;
 
 	public string FindAssignedWindowTitle(uint streamId)
-		=> WaveformWindows.Value
+		=> waveformWindows.Value
 			.FirstOrDefault(window => window.StreamIds.Contains(streamId))?.Title
 			?? string.Empty;
 
@@ -203,18 +196,18 @@ public sealed class WaveformWindowRegistry : IDisposable
 		}
 
 		string trimmed = title.Trim();
-		return WaveformWindows.Value
+		return waveformWindows.Value
 			.FirstOrDefault(w => string.Equals(w.Title, trimmed, StringComparison.OrdinalIgnoreCase))
 			?.Id;
 	}
 
 	public string FindWindowTitleById(int windowId)
-		=> WaveformWindows.Value
+		=> waveformWindows.Value
 			.FirstOrDefault(w => w.Id == windowId)?.Title
 			?? string.Empty;
 
 	public WaveformWindowConfig? FindWindowById(int windowId)
-		=> WaveformWindows.Value.FirstOrDefault(w => w.Id == windowId);
+		=> waveformWindows.Value.FirstOrDefault(w => w.Id == windowId);
 
 	public void Dispose() => disposables.Dispose();
 }

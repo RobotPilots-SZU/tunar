@@ -8,7 +8,7 @@ using Tunar.Models;
 namespace Tunar.ViewModels;
 
 /// <summary>
-/// Adapts IStreamService to workspace bindable state and waveform window assignments
+/// Adapts IStreamService to workspace reactive state and waveform window assignments
 /// </summary>
 public sealed class StreamSessionService : IDisposable
 {
@@ -29,18 +29,6 @@ public sealed class StreamSessionService : IDisposable
 		_ = windowAssignmentsChanged.AddTo(disposables);
 		_ = propertyItemsChanged.AddTo(disposables);
 
-		IsStreamingEnabled = streamService.IsStreamingEnabled
-			.ToReadOnlyBindableReactiveProperty(streamService.IsStreamingEnabled.CurrentValue)
-			.AddTo(disposables);
-
-		AllocatedStreamCount = streamService.AllocatedCount
-			.ToReadOnlyBindableReactiveProperty(streamService.AllocatedCount.CurrentValue)
-			.AddTo(disposables);
-
-		PausedStreamCount = streamService.PausedCount
-			.ToReadOnlyBindableReactiveProperty(streamService.PausedCount.CurrentValue)
-			.AddTo(disposables);
-
 		StreamsChanged = Observable.Merge(
 			streamService.StreamsChanged.Select(ToTuples),
 			windowAssignmentsChanged);
@@ -50,9 +38,9 @@ public sealed class StreamSessionService : IDisposable
 			.AddTo(disposables);
 	}
 
-	public IReadOnlyBindableReactiveProperty<bool> IsStreamingEnabled { get; }
-	public IReadOnlyBindableReactiveProperty<int> AllocatedStreamCount { get; }
-	public IReadOnlyBindableReactiveProperty<int> PausedStreamCount { get; }
+	public ReadOnlyReactiveProperty<bool> IsStreamingEnabled => streamService.IsStreamingEnabled;
+	public ReadOnlyReactiveProperty<int> AllocatedStreamCount => streamService.AllocatedCount;
+	public ReadOnlyReactiveProperty<int> PausedStreamCount => streamService.PausedCount;
 	public Observable<uint> StreamRemoved => streamService.StreamRemoved;
 	public Observable<ImmutableArray<(StreamConfig Config, string Label)>> StreamsChanged { get; }
 	public Observable<ImmutableArray<PropertyItemViewModel>> PropertyItemsChanged

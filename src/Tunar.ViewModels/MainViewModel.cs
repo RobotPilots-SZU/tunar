@@ -66,6 +66,19 @@ public sealed class MainViewModel : IMainViewModel
 			.Subscribe(caps => streamService.SetMaxStreams(caps?.MaxStreams))
 			.AddTo(disposables);
 
+		IsStreamingEnabled = streamSession.IsStreamingEnabled
+			.ToReadOnlyBindableReactiveProperty(streamSession.IsStreamingEnabled.CurrentValue)
+			.AddTo(disposables);
+		AllocatedStreamCount = streamSession.AllocatedStreamCount
+			.ToReadOnlyBindableReactiveProperty(streamSession.AllocatedStreamCount.CurrentValue)
+			.AddTo(disposables);
+		PausedStreamCount = streamSession.PausedStreamCount
+			.ToReadOnlyBindableReactiveProperty(streamSession.PausedStreamCount.CurrentValue)
+			.AddTo(disposables);
+		WaveformWindows = windowRegistry.WaveformWindows
+			.ToReadOnlyBindableReactiveProperty(windowRegistry.WaveformWindows.CurrentValue)
+			.AddTo(disposables);
+
 		StatusMessage = Observable
 			.Merge(statusStream, signals.StatusNotification)
 			.ToReadOnlyBindableReactiveProperty(null)
@@ -78,7 +91,7 @@ public sealed class MainViewModel : IMainViewModel
 
 		var canReleasePaused = Observable
 			.CombineLatest(
-				streamSession.PausedStreamCount.AsObservable(),
+				streamSession.PausedStreamCount,
 				Connection.State.AsObservable(),
 				static (paused, state) => paused > 0 && state == ConnectionState.Connected)
 			.ObserveOnCurrentSynchronizationContext();
@@ -92,7 +105,7 @@ public sealed class MainViewModel : IMainViewModel
 
 		var canClearStreams = Observable
 			.CombineLatest(
-				streamSession.AllocatedStreamCount.AsObservable(),
+				streamSession.AllocatedStreamCount,
 				Connection.State.AsObservable(),
 				static (allocated, state) => allocated > 0 && state == ConnectionState.Connected)
 			.ObserveOnCurrentSynchronizationContext();
@@ -164,15 +177,11 @@ public sealed class MainViewModel : IMainViewModel
 	}
 
 	public IConnectionViewModel Connection { get; }
-	public IReadOnlyBindableReactiveProperty<bool> IsStreamingEnabled
-		=> streamSession.IsStreamingEnabled;
-	public IReadOnlyBindableReactiveProperty<int> AllocatedStreamCount
-		=> streamSession.AllocatedStreamCount;
-	public IReadOnlyBindableReactiveProperty<int> PausedStreamCount
-		=> streamSession.PausedStreamCount;
+	public IReadOnlyBindableReactiveProperty<bool> IsStreamingEnabled { get; }
+	public IReadOnlyBindableReactiveProperty<int> AllocatedStreamCount { get; }
+	public IReadOnlyBindableReactiveProperty<int> PausedStreamCount { get; }
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
-	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
-		WaveformWindows => windowRegistry.WaveformWindows;
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>> WaveformWindows { get; }
 	public ReactiveCommand<Unit> ToggleStreamingCommand { get; }
 	public ReactiveCommand<Unit> ReleasePausedStreamsCommand { get; }
 	public ReactiveCommand<Unit> ClearStreamsCommand { get; }
@@ -329,7 +338,7 @@ public sealed class MainViewModel : IMainViewModel
 				Port: Connection.Port.Value,
 				Streams: [.. streamEntries],
 				Properties: [.. propertyEntries],
-				WaveformWindows: windowRegistry.WaveformWindows.Value,
+				WaveformWindows: windowRegistry.WaveformWindows.CurrentValue,
 				Templates: mappingStore.TemplatesSnapshot,
 				InstanceAliases: mappingStore.InstanceAliasesSnapshot,
 				InstanceTemplateBindings: mappingStore.InstanceTemplateBindingsSnapshot,

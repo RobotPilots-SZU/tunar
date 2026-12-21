@@ -146,16 +146,21 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			.Subscribe(_ => OpenEnumRulesEditor())
 			.AddTo(disposables);
 
+		AvailableWaveformWindows = windowRegistry.WaveformWindows
+			.ToReadOnlyBindableReactiveProperty(windowRegistry.WaveformWindows.CurrentValue)
+			.AddTo(disposables);
+		AvailableWaveformWindowTitles = windowRegistry.WaveformWindowTitles
+			.ToReadOnlyBindableReactiveProperty(windowRegistry.WaveformWindowTitles.CurrentValue)
+			.AddTo(disposables);
+
 		_ = canUndoStream.Connect().AddTo(disposables);
 		_ = canRedoStream.Connect().AddTo(disposables);
 		_ = discoverResults.Connect().AddTo(disposables);
 	}
 
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<InstanceViewModel>> Instances { get; }
-	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
-		AvailableWaveformWindows => windowRegistry.WaveformWindows;
-	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowTitles
-		=> windowRegistry.WaveformWindowTitles;
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>> AvailableWaveformWindows { get; }
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowTitles { get; }
 	public IReadOnlyBindableReactiveProperty<bool> CanUndo { get; }
 	public IReadOnlyBindableReactiveProperty<bool> CanRedo { get; }
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
