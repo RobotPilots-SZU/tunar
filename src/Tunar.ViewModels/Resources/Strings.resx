@@ -54,12 +54,6 @@
 	<data name="PresetLoaded" xml:space="preserve">
 		<value>Loaded preset from {0}</value>
 	</data>
-	<data name="AppTitleDesign" xml:space="preserve">
-		<value>Tunar (Design)</value>
-	</data>
-	<data name="PropertyWindowTitleDesign" xml:space="preserve">
-		<value>Properties (Design)</value>
-	</data>
 	<data name="WaveformWindowTitleFormat" xml:space="preserve">
 		<value>Waveform {0}</value>
 	</data>
@@ -105,9 +99,6 @@
 	<data name="NoTemplateToExport" xml:space="preserve">
 		<value>No template bound to instance {0}</value>
 	</data>
-	<data name="InstanceSettingTitleDesign" xml:space="preserve">
-		<value>Instance Settings (Design)</value>
-	</data>
 	<data name="MappingTemplateNameEmpty" xml:space="preserve">
 		<value>Template name cannot be empty</value>
 	</data>
@@ -116,9 +107,6 @@
 	</data>
 	<data name="MappingSaved" xml:space="preserve">
 		<value>Saved instance settings '{0}' for {1}</value>
-	</data>
-	<data name="EnumRulesTitleDesign" xml:space="preserve">
-		<value>Enum Rules (Design)</value>
 	</data>
 	<data name="EnumRuleNameEmpty" xml:space="preserve">
 		<value>Rule name cannot be empty</value>

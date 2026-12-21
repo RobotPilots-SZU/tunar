@@ -5,10 +5,16 @@ namespace Tunar.App;
 sealed class Program
 {
 	[STAThread]
-	public static void Main(string[] args)
+	public static int Main(string[] args)
 	{
-		App.UseDesignMode = args.Contains("--design", StringComparer.OrdinalIgnoreCase);
-		_ = BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+		if (!AppModeParser.TryParse(args, out var mode, out string? errorMessage))
+		{
+			Console.Error.WriteLine(errorMessage);
+			return 1;
+		}
+
+		App.Mode = mode;
+		return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
 	}
 
 	public static AppBuilder BuildAvaloniaApp()

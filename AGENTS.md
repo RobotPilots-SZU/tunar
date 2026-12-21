@@ -18,7 +18,7 @@
   - `Tunar.Core`: 领域服务 (R3 响应式封装, 丢帧统计, CSV 导出, 预设 JSON 与撤销重做栈), 零 Protobuf 与 UI 依赖.
   - `Tunar.ViewModels.Abstractions`: ViewModel 接口与不可变契约.
   - `Tunar.ViewModels`: 真实 ViewModel 实现, 共享工作区服务, Jab 模块与 `.resx` 资源.
-  - `Tunar.ViewModels.Design`: 设计时 Mock ViewModel, 支持无硬件预览.
+  - `Tunar.ViewModels.Design`: 纯粹的设计时占位 ViewModel, 仅用于 XAML 预览.
   - `Tunar.App`: Avalonia Views, 主题/样式/文本资源字典, Jab 根容器与 NativeAOT 入口.
 - `tests/`: 与被测程序集对应的 xUnit 单元测试工程.
 - `nix/`: Flake Parts 模块 (开发 shell, 包构建与 check).
@@ -62,4 +62,4 @@
    - 构建: `dotnet build Tunar.slnx -p:NuGetAudit=false`
    - 测试: `dotnet test Tunar.slnx -p:NuGetAudit=false --no-build`
    - Nix 校验: `nix flake check`
-4. UI 预览可通过 `--design` 启动参数进入无硬件设计时模式.
+4. 启动模式通过 `--mode Normal|Mock|Design` 指定 (默认 `Normal`); `Mock` 在协议层模拟设备, `Design` 为纯占位 ViewModel.

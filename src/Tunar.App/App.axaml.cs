@@ -4,16 +4,14 @@ using Avalonia.Markup.Xaml;
 
 using Tunar.App.Views;
 using Tunar.ViewModels.Abstractions;
-using Tunar.ViewModels.Design;
 
 namespace Tunar.App;
 
 public sealed class App : Application, IDisposable
 {
-	AppServiceProvider? serviceProvider;
-	IMainViewModel? mainViewModel;
+	IDisposable? serviceProvider;
 
-	public static bool UseDesignMode { get; set; }
+	public static AppMode Mode { get; set; } = AppMode.Normal;
 
 	public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -21,9 +19,8 @@ public sealed class App : Application, IDisposable
 	{
 		if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
 		{
-			mainViewModel = CreateMainViewModel();
-			var mainWindow = new MainWindow(mainViewModel);
-			desktop.MainWindow = mainWindow;
+			var mainViewModel = CreateMainViewModel();
+			desktop.MainWindow = new MainWindow(mainViewModel);
 			desktop.Exit += OnExit;
 		}
 
@@ -32,13 +29,23 @@ public sealed class App : Application, IDisposable
 
 	IMainViewModel CreateMainViewModel()
 	{
-		if (UseDesignMode)
+		switch (Mode)
 		{
-			return new DesignMainViewModel();
+			case AppMode.Normal:
+				var normalProvider = new NormalAppServiceProvider();
+				serviceProvider = normalProvider;
+				return normalProvider.GetService<IMainViewModel>();
+			case AppMode.Mock:
+				var mockProvider = new MockAppServiceProvider();
+				serviceProvider = mockProvider;
+				return mockProvider.GetService<IMainViewModel>();
+			case AppMode.Design:
+				var designProvider = new DesignAppServiceProvider();
+				serviceProvider = designProvider;
+				return designProvider.GetService<IMainViewModel>();
+			default:
+				throw new ArgumentOutOfRangeException(nameof(Mode), Mode, "Unsupported app mode");
 		}
-
-		serviceProvider = new AppServiceProvider();
-		return serviceProvider.GetService<IMainViewModel>();
 	}
 
 	void OnExit(object? sender, ControlledApplicationLifetimeExitEventArgs e)
@@ -46,12 +53,6 @@ public sealed class App : Application, IDisposable
 
 	public void Dispose()
 	{
-		if (UseDesignMode)
-		{
-			mainViewModel?.Dispose();
-			mainViewModel = null;
-		}
-
 		serviceProvider?.Dispose();
 		serviceProvider = null;
 	}

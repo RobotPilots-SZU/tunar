@@ -16,6 +16,16 @@ static class ProtoMapper
 		_ => PropertyType.Unspecified,
 	};
 
+	public static Pb.PropertyType ToProto(PropertyType type) => type switch
+	{
+		PropertyType.F32 => Pb.PropertyType.F32,
+		PropertyType.I32 => Pb.PropertyType.I32,
+		PropertyType.U32 => Pb.PropertyType.U32,
+		PropertyType.Bool => Pb.PropertyType.Bool,
+		PropertyType.Enum8 => Pb.PropertyType.Enum8,
+		_ => Pb.PropertyType.Unspecified,
+	};
+
 	public static TuningStatusCode ToDomain(Pb.StatusCode status) => status switch
 	{
 		Pb.StatusCode.Ok => TuningStatusCode.Ok,

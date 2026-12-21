@@ -5,7 +5,6 @@ using Avalonia.Threading;
 using R3;
 
 using Tunar.ViewModels.Abstractions;
-using Tunar.ViewModels.Resources;
 
 namespace Tunar.App.Views;
 
@@ -22,11 +21,6 @@ public partial class InstanceSettingWindow : Window
 	{
 		DataContext = viewModel;
 		_ = viewModel.AddTo(disposables);
-
-		if (App.UseDesignMode)
-		{
-			Title = Strings.InstanceSettingTitleDesign;
-		}
 
 		_ = viewModel.Saved
 			.Subscribe(_ => Dispatcher.UIThread.Post(Close))

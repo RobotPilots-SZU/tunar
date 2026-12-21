@@ -1,7 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 	<x:String x:Key="String.App.Title">Tunar</x:String>
-	<x:String x:Key="String.App.TitleDesign">Tunar (Design)</x:String>
 
 	<x:String x:Key="String.Connection.HostLabel">Host</x:String>
 	<x:String x:Key="String.Connection.HostPlaceholder">127.0.0.1</x:String>
@@ -39,7 +38,6 @@
 	<x:String x:Key="String.Main.MinPeriodLabel">Min Period (ms):</x:String>
 
 	<x:String x:Key="String.Property.Title">Properties</x:String>
-	<x:String x:Key="String.Property.TitleDesign">Properties (Design)</x:String>
 	<x:String x:Key="String.Property.Header.Name">Property</x:String>
 	<x:String x:Key="String.Property.Header.NameTooltip">Property name (hover row for raw identifier)</x:String>
 	<x:String x:Key="String.Property.Header.Type">Type</x:String>

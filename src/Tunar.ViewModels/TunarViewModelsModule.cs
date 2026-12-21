@@ -1,14 +1,11 @@
 using Jab;
 
 using Tunar.Core.Services;
-using Tunar.Protocol;
 using Tunar.ViewModels.Abstractions;
 
 namespace Tunar.ViewModels;
 
 [ServiceProviderModule]
-[Singleton<ITransport, TcpTransport>]
-[Singleton<ITuningProtocolClient>(Factory = nameof(CreateProtocolClient))]
 [Singleton<ITuningService, TuningService>]
 [Singleton<IStreamService, StreamService>]
 [Singleton<ICsvExportService, CsvExportService>]
@@ -26,9 +23,6 @@ namespace Tunar.ViewModels;
 [Singleton<Func<WaveformWindowViewModel>>(Factory = nameof(CreateWaveformWindowFactory))]
 public interface ITunarViewModelsModule
 {
-	static TuningProtocolClient CreateProtocolClient(ITransport transport)
-		=> new(transport);
-
 	static Func<PropertyWindowViewModel> CreatePropertyWindowFactory(
 		ITuningService tuningService,
 		IStreamService streamService,

@@ -7,33 +7,13 @@ namespace Tunar.ViewModels.Design;
 
 public sealed class DesignConnectionViewModel : IConnectionViewModel
 {
-	readonly BindableReactiveProperty<ConnectionState> state =
-		new(ConnectionState.Connected);
-	readonly BindableReactiveProperty<DeviceCapabilities?> capabilities =
-		new(new DeviceCapabilities(1, 1, 8, 10, 512));
-	readonly BindableReactiveProperty<string?> errorMessage = new(null);
-	DisposableBag disposables;
+	readonly BindableReactiveProperty<ConnectionState> state = new();
+	readonly BindableReactiveProperty<DeviceCapabilities?> capabilities = new();
+	readonly BindableReactiveProperty<string?> errorMessage = new();
 
-	public DesignConnectionViewModel()
-	{
-		ConnectCommand = new ReactiveCommand<Unit>();
-		_ = ConnectCommand.Subscribe(_ =>
-		{
-			errorMessage.Value = null;
-			state.Value = ConnectionState.Connected;
-		}).AddTo(ref disposables);
+	public BindableReactiveProperty<string> Host { get; } = new(string.Empty);
 
-		DisconnectCommand = new ReactiveCommand<Unit>();
-		_ = DisconnectCommand.Subscribe(_ =>
-		{
-			errorMessage.Value = null;
-			state.Value = ConnectionState.Disconnected;
-		}).AddTo(ref disposables);
-	}
-
-	public BindableReactiveProperty<string> Host { get; } = new("127.0.0.1");
-
-	public BindableReactiveProperty<int> Port { get; } = new(19002);
+	public BindableReactiveProperty<int> Port { get; } = new();
 
 	public IReadOnlyBindableReactiveProperty<ConnectionState> State => state;
 
@@ -42,13 +22,12 @@ public sealed class DesignConnectionViewModel : IConnectionViewModel
 
 	public IReadOnlyBindableReactiveProperty<string?> ErrorMessage => errorMessage;
 
-	public ReactiveCommand<Unit> ConnectCommand { get; }
+	public ReactiveCommand<Unit> ConnectCommand { get; } = new();
 
-	public ReactiveCommand<Unit> DisconnectCommand { get; }
+	public ReactiveCommand<Unit> DisconnectCommand { get; } = new();
 
 	public void Dispose()
 	{
-		disposables.Dispose();
 		ConnectCommand.Dispose();
 		DisconnectCommand.Dispose();
 		Host.Dispose();

@@ -28,11 +28,6 @@ public partial class MainWindow : Window
 		this.viewModel = viewModel;
 		DataContext = viewModel;
 
-		if (App.UseDesignMode)
-		{
-			Title = Strings.AppTitleDesign;
-		}
-
 		_ = viewModel.PropertyWindowRequested
 			.Subscribe(propertyVm => Dispatcher.UIThread.Post(() => ShowPropertyWindow(propertyVm)))
 			.AddTo(disposables);

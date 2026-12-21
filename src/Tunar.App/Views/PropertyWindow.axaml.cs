@@ -25,11 +25,6 @@ public partial class PropertyWindow : Window
 		this.viewModel = viewModel;
 		DataContext = viewModel;
 
-		if (App.UseDesignMode)
-		{
-			Title = Strings.PropertyWindowTitleDesign;
-		}
-
 		_ = viewModel.InstanceSettingRequested
 			.Subscribe(editorVm => Dispatcher.UIThread.Post(() =>
 			{

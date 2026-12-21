@@ -7,16 +7,16 @@ using Tunar.ViewModels.Abstractions;
 
 namespace Tunar.ViewModels.Design;
 
-public sealed class DesignPropertyMappingEntryViewModel(
-	string propertyName,
-	PropertyType type,
-	string alias,
-	string enumLabelsText) : IPropertyMappingEntryViewModel, IDisposable
+public sealed class DesignPropertyMappingEntryViewModel
+	: IPropertyMappingEntryViewModel, IDisposable
 {
-	public string PropertyName { get; } = propertyName;
-	public PropertyType Type { get; } = type;
-	public BindableReactiveProperty<string> DisplayAlias { get; } = new(alias);
-	public BindableReactiveProperty<string> EnumLabelsText { get; } = new(enumLabelsText);
+	public string PropertyName { get; } = string.Empty;
+
+	public PropertyType Type { get; }
+
+	public BindableReactiveProperty<string> DisplayAlias { get; } = new(string.Empty);
+
+	public BindableReactiveProperty<string> EnumLabelsText { get; } = new(string.Empty);
 
 	public void Dispose()
 	{
@@ -27,59 +27,27 @@ public sealed class DesignPropertyMappingEntryViewModel(
 
 public sealed class DesignInstanceSettingViewModel : IInstanceSettingViewModel
 {
-	readonly BindableReactiveProperty<string?> errorMessage = new(null);
-	readonly Subject<Unit> saved = new();
-	DisposableBag disposables;
+	readonly BindableReactiveProperty<string?> errorMessage = new();
 
-	public DesignInstanceSettingViewModel()
-		: this("wave")
-	{
-	}
+	public string InstanceName { get; } = string.Empty;
 
-	public DesignInstanceSettingViewModel(string instanceName)
-	{
-		InstanceName = instanceName;
-		TemplateName = new BindableReactiveProperty<string>("WaveGen");
-		InstanceAlias = new BindableReactiveProperty<string>("Signal Gen");
-		Properties =
-		[
-			new DesignPropertyMappingEntryViewModel(
-				"type",
-				PropertyType.Enum8,
-				"Wave Mode",
-				"0=Sine\n1=Square\n2=Triangle"),
-			new DesignPropertyMappingEntryViewModel(
-				"freq",
-				PropertyType.F32,
-				"Frequency",
-				string.Empty),
-		];
+	public BindableReactiveProperty<string> TemplateName { get; } = new(string.Empty);
 
-		SaveCommand = new ReactiveCommand<Unit>();
-		_ = SaveCommand.Subscribe(_ => saved.OnNext(Unit.Default))
-			.AddTo(ref disposables);
-	}
+	public BindableReactiveProperty<string> InstanceAlias { get; } = new(string.Empty);
 
-	public string InstanceName { get; }
-	public BindableReactiveProperty<string> TemplateName { get; }
-	public BindableReactiveProperty<string> InstanceAlias { get; }
-	public ImmutableArray<IPropertyMappingEntryViewModel> Properties { get; }
+	public ImmutableArray<IPropertyMappingEntryViewModel> Properties { get; } = [];
+
 	public IReadOnlyBindableReactiveProperty<string?> ErrorMessage => errorMessage;
-	public ReactiveCommand<Unit> SaveCommand { get; }
-	public Observable<Unit> Saved => saved;
+
+	public ReactiveCommand<Unit> SaveCommand { get; } = new();
+
+	public Observable<Unit> Saved => Observable.Empty<Unit>();
 
 	public void Dispose()
 	{
-		disposables.Dispose();
 		SaveCommand.Dispose();
 		TemplateName.Dispose();
 		InstanceAlias.Dispose();
 		errorMessage.Dispose();
-		saved.Dispose();
-
-		foreach (var prop in Properties)
-		{
-			(prop as IDisposable)?.Dispose();
-		}
 	}
 }
