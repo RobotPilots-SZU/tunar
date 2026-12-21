@@ -63,15 +63,27 @@ public sealed class ViewModelsTests
 		var presets = new FakePresetService();
 		var csv = new FakeCsvExportService();
 		var history = new PropertyEditHistory();
-		using var workspace = new TuningWorkspaceService();
+		using var mappingStore = new MappingStoreService();
+		using var windowRegistry = new WaveformWindowRegistry();
+		using var streamSession = new StreamSessionService(windowRegistry);
+		using var signals = new WorkspaceSignals();
 		using var connection = new ConnectionViewModel(service);
 		using var vm = new MainViewModel(
 			service,
 			presets,
-			workspace,
+			mappingStore,
+			windowRegistry,
+			streamSession,
+			signals,
 			connection,
-			() => new PropertyWindowViewModel(service, history, workspace),
-			() => new WaveformWindowViewModel(service, csv, workspace));
+			() => new PropertyWindowViewModel(
+				service,
+				history,
+				mappingStore,
+				windowRegistry,
+				streamSession,
+				signals),
+			() => new WaveformWindowViewModel(service, csv, windowRegistry, streamSession));
 
 		// Multiple subscribers to WaveformWindowRequested must share the single window instance
 		var receivedA = new List<IWaveformWindowViewModel>();
@@ -169,15 +181,27 @@ public sealed class ViewModelsTests
 		var presets = new FakePresetService();
 		var csv = new FakeCsvExportService();
 		var history = new PropertyEditHistory();
-		using var workspace = new TuningWorkspaceService();
+		using var mappingStore = new MappingStoreService();
+		using var windowRegistry = new WaveformWindowRegistry();
+		using var streamSession = new StreamSessionService(windowRegistry);
+		using var signals = new WorkspaceSignals();
 		using var connection = new ConnectionViewModel(service);
 		using var vm = new MainViewModel(
 			service,
 			presets,
-			workspace,
+			mappingStore,
+			windowRegistry,
+			streamSession,
+			signals,
 			connection,
-			() => new PropertyWindowViewModel(service, history, workspace),
-			() => new WaveformWindowViewModel(service, csv, workspace));
+			() => new PropertyWindowViewModel(
+				service,
+				history,
+				mappingStore,
+				windowRegistry,
+				streamSession,
+				signals),
+			() => new WaveformWindowViewModel(service, csv, windowRegistry, streamSession));
 
 		IPropertyWindowViewModel? propertyVm = null;
 		using var subProp = vm.PropertyWindowRequested.Subscribe(p => propertyVm = p);
@@ -202,9 +226,10 @@ public sealed class ViewModelsTests
 	{
 		var service = new FakeTuningService();
 		var csv = new FakeCsvExportService();
-		using var workspace = new TuningWorkspaceService();
+		using var windowRegistry = new WaveformWindowRegistry();
+		using var streamSession = new StreamSessionService(windowRegistry);
 		var config = new StreamConfig(1, new PropertyRef(0, 1), 10, true);
-		using var vm = new WaveformWindowViewModel(service, csv, workspace)
+		using var vm = new WaveformWindowViewModel(service, csv, windowRegistry, streamSession)
 			.Initialize(new WaveformWindowConfig(1, "Test", [1]), [(config, "wave.out")]);
 
 		var emitted = new List<StreamSample>();
@@ -292,11 +317,20 @@ public sealed class ViewModelsTests
 	{
 		var service = new FakeTuningService();
 		var history = new PropertyEditHistory();
-		using var workspace = new TuningWorkspaceService();
-		using var propertyVm = new PropertyWindowViewModel(service, history, workspace);
+		using var mappingStore = new MappingStoreService();
+		using var windowRegistry = new WaveformWindowRegistry();
+		using var streamSession = new StreamSessionService(windowRegistry);
+		using var signals = new WorkspaceSignals();
+		using var propertyVm = new PropertyWindowViewModel(
+			service,
+			history,
+			mappingStore,
+			windowRegistry,
+			streamSession,
+			signals);
 
 		// WaveformWindowTitles tracks created windows
-		workspace.CreateWaveformWindow();
+		windowRegistry.CreateWaveformWindow();
 		_ = Assert.Single(propertyVm.AvailableWaveformWindowTitles.Value);
 
 		propertyVm.DiscoverCommand.Execute(Unit.Default);
@@ -310,7 +344,10 @@ public sealed class ViewModelsTests
 			new PropertyDescriptor(2, "type", PropertyType.Enum8, false),
 			service,
 			history,
-			workspace);
+			mappingStore,
+			windowRegistry,
+			streamSession,
+			signals);
 		using var modeDispose = modeItem;
 
 		modeItem.ApplyExternalValue(new PropertyValue((byte)1));
@@ -333,7 +370,7 @@ public sealed class ViewModelsTests
 					}.ToImmutableDictionary()),
 			}.ToImmutableDictionary());
 
-		workspace.ApplyTemplateToInstance("wave", template);
+		mappingStore.ApplyTemplateToInstance("wave", template);
 
 		Assert.Equal("Signal Gen", instanceVm.DisplayName.Value);
 		Assert.Equal("Frequency", freqItem.DisplayName.Value);
@@ -342,24 +379,24 @@ public sealed class ViewModelsTests
 		Assert.Equal("Square", modeItem.CurrentValueText.Value);
 
 		// Explicit instance alias overrides template InstanceAlias
-		workspace.SetInstanceAlias("wave", "Primary Wave");
+		mappingStore.SetInstanceAlias("wave", "Primary Wave");
 		Assert.Equal("Primary Wave", instanceVm.DisplayName.Value);
 
 		// Clearing explicit alias falls back to template InstanceAlias
-		workspace.SetInstanceAlias("wave", null);
+		mappingStore.SetInstanceAlias("wave", null);
 		Assert.Equal("Signal Gen", instanceVm.DisplayName.Value);
 
 		// Inline AliasText debounces and overrides template property alias
 		freqItem.AliasText.Value = "Output Hz";
 		await WaitUntilAsync(
-			() => workspace.PropertyAliasesSnapshot.TryGetValue("wave.freq", out string? a)
+			() => mappingStore.PropertyAliasesSnapshot.TryGetValue("wave.freq", out string? a)
 				&& a == "Output Hz");
 		Assert.Equal("Output Hz", freqItem.DisplayName.Value);
 
 		// Clearing AliasText removes override and falls back to template alias
 		freqItem.AliasText.Value = string.Empty;
 		await WaitUntilAsync(
-			() => !workspace.PropertyAliasesSnapshot.ContainsKey("wave.freq"));
+			() => !mappingStore.PropertyAliasesSnapshot.ContainsKey("wave.freq"));
 		Assert.Equal("Frequency", freqItem.DisplayName.Value);
 	}
 
@@ -368,8 +405,17 @@ public sealed class ViewModelsTests
 	{
 		var service = new FakeTuningService();
 		var history = new PropertyEditHistory();
-		using var workspace = new TuningWorkspaceService();
-		using var propertyVm = new PropertyWindowViewModel(service, history, workspace);
+		using var mappingStore = new MappingStoreService();
+		using var windowRegistry = new WaveformWindowRegistry();
+		using var streamSession = new StreamSessionService(windowRegistry);
+		using var signals = new WorkspaceSignals();
+		using var propertyVm = new PropertyWindowViewModel(
+			service,
+			history,
+			mappingStore,
+			windowRegistry,
+			streamSession,
+			signals);
 
 		propertyVm.DiscoverCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => propertyVm.Instances.Value.Length == 1);
@@ -381,14 +427,17 @@ public sealed class ViewModelsTests
 			new PropertyDescriptor(2, "type", PropertyType.Enum8, false),
 			service,
 			history,
-			workspace);
+			mappingStore,
+			windowRegistry,
+			streamSession,
+			signals);
 		var editorInstance = new InstanceViewModel(
 			instance.InstanceId,
 			instance.Name,
 			instance.DisplayName,
 			[.. instance.Properties, modeItem]);
 
-		using var editor = new MappingEditorViewModel(editorInstance, workspace);
+		using var editor = new MappingEditorViewModel(editorInstance, mappingStore);
 		int savedCount = 0;
 		using var subSaved = editor.Saved.Subscribe(_ => savedCount++);
 
@@ -407,7 +456,7 @@ public sealed class ViewModelsTests
 
 		Assert.Null(editor.ErrorMessage.Value);
 		Assert.Equal(1, savedCount);
-		var savedTemplate = workspace.GetTemplateForInstance("wave");
+		var savedTemplate = mappingStore.GetTemplateForInstance("wave");
 		Assert.NotNull(savedTemplate);
 		Assert.Equal("WaveGen", savedTemplate.TemplateName);
 		Assert.Equal("Edited Gen", savedTemplate.InstanceAlias);
@@ -420,30 +469,42 @@ public sealed class ViewModelsTests
 	{
 		var service = new FakeTuningService();
 		var history = new PropertyEditHistory();
-		using var workspace = new TuningWorkspaceService();
+		using var mappingStore = new MappingStoreService();
+		using var windowRegistry = new WaveformWindowRegistry();
+		using var streamSession = new StreamSessionService(windowRegistry);
+		using var signals = new WorkspaceSignals();
 		using var motorLeftMode = new PropertyItemViewModel(
 			0,
 			"motor_left",
 			new PropertyDescriptor(0, "mode", PropertyType.Enum8, false),
 			service,
 			history,
-			workspace);
+			mappingStore,
+			windowRegistry,
+			streamSession,
+			signals);
 		using var motorRightMode = new PropertyItemViewModel(
 			1,
 			"motor_right",
 			new PropertyDescriptor(0, "mode", PropertyType.Enum8, false),
 			service,
 			history,
-			workspace);
+			mappingStore,
+			windowRegistry,
+			streamSession,
+			signals);
 		using var waveType = new PropertyItemViewModel(
 			2,
 			"wave",
 			new PropertyDescriptor(0, "type", PropertyType.Enum8, false),
 			service,
 			history,
-			workspace);
+			mappingStore,
+			windowRegistry,
+			streamSession,
+			signals);
 
-		using var editor = new EnumRulesEditorViewModel(workspace);
+		using var editor = new EnumRulesEditorViewModel(mappingStore);
 		editor.AddRuleCommand.Execute(Unit.Default);
 		var entry = editor.Rules.Value[0];
 		entry.RuleName.Value = "MotorMode";
@@ -469,7 +530,7 @@ public sealed class ViewModelsTests
 						[0] = "CustomIdle",
 					}.ToImmutableDictionary()),
 			}.ToImmutableDictionary());
-		workspace.ApplyTemplateToInstance("motor_left", overrideTemplate);
+		mappingStore.ApplyTemplateToInstance("motor_left", overrideTemplate);
 
 		Assert.Equal<string>(["CustomIdle"], motorLeftMode.EnumOptions.Value);
 		Assert.Equal<string>(["Idle", "Torque", "Velocity"], motorRightMode.EnumOptions.Value);
@@ -480,8 +541,17 @@ public sealed class ViewModelsTests
 	{
 		var service = new FakeTuningService();
 		var history = new PropertyEditHistory();
-		using var workspace = new TuningWorkspaceService();
-		using var propertyVm = new PropertyWindowViewModel(service, history, workspace);
+		using var mappingStore = new MappingStoreService();
+		using var windowRegistry = new WaveformWindowRegistry();
+		using var streamSession = new StreamSessionService(windowRegistry);
+		using var signals = new WorkspaceSignals();
+		using var propertyVm = new PropertyWindowViewModel(
+			service,
+			history,
+			mappingStore,
+			windowRegistry,
+			streamSession,
+			signals);
 
 		propertyVm.DiscoverCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => propertyVm.Instances.Value.Length == 1);
@@ -495,7 +565,7 @@ public sealed class ViewModelsTests
 		Assert.Equal("freq", propertyVm.Instances.Value[0].Properties[0].Name);
 
 		// Filter by property alias
-		workspace.SetPropertyAlias("wave", "out", "Voltage");
+		mappingStore.SetPropertyAlias("wave", "out", "Voltage");
 		propertyVm.SearchQuery.Value = "volt";
 		await WaitUntilAsync(
 			() => propertyVm.Instances.Value.Length == 1

@@ -14,7 +14,10 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 
 	readonly ITuningService tuningService;
 	readonly PropertyEditHistory editHistory;
-	readonly TuningWorkspaceService workspace;
+	readonly MappingStoreService mappingStore;
+	readonly WaveformWindowRegistry windowRegistry;
+	readonly StreamSessionService streamSession;
+	readonly WorkspaceSignals signals;
 	readonly bool reReadAfterWrite;
 	readonly CompositeDisposable disposables = [];
 	readonly Subject<string> currentValueStream = new();
@@ -26,7 +29,10 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 		PropertyDescriptor descriptor,
 		ITuningService tuningService,
 		PropertyEditHistory editHistory,
-		TuningWorkspaceService workspace,
+		MappingStoreService mappingStore,
+		WaveformWindowRegistry windowRegistry,
+		StreamSessionService streamSession,
+		WorkspaceSignals signals,
 		bool reReadAfterWrite = true)
 	{
 		Target = new PropertyRef(instanceId, descriptor.PropertyId);
@@ -37,7 +43,10 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 
 		this.tuningService = tuningService;
 		this.editHistory = editHistory;
-		this.workspace = workspace;
+		this.mappingStore = mappingStore;
+		this.windowRegistry = windowRegistry;
+		this.streamSession = streamSession;
+		this.signals = signals;
 		this.reReadAfterWrite = reReadAfterWrite;
 
 		_ = currentValueStream.AddTo(disposables);
@@ -47,12 +56,12 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 		_ = PeriodMs.AddTo(disposables);
 		_ = AssignedWaveformWindowTitle.AddTo(disposables);
 
-		DisplayName = workspace.MappingsChanged
+		DisplayName = mappingStore.MappingsChanged
 			.Select(_ => ResolveDisplayName())
 			.ToReadOnlyBindableReactiveProperty(ResolveDisplayName())
 			.AddTo(disposables);
 
-		EnumOptions = workspace.MappingsChanged
+		EnumOptions = mappingStore.MappingsChanged
 			.Select(_ => ResolveEnumOptions())
 			.ToReadOnlyBindableReactiveProperty(ResolveEnumOptions())
 			.AddTo(disposables);
@@ -82,7 +91,7 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 			.AddTo(disposables);
 
 		AliasText = new BindableReactiveProperty<string>(
-			workspace.GetPropertyDisplayName(InstanceName, Name))
+			mappingStore.GetPropertyDisplayName(InstanceName, Name))
 			.AddTo(disposables);
 
 		{
@@ -97,16 +106,16 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 				.Subscribe(text =>
 				{
 					hasPendingAliasEdit = false;
-					workspace.SetPropertyAlias(InstanceName, Name, text);
+					mappingStore.SetPropertyAlias(InstanceName, Name, text);
 				})
 				.AddTo(disposables);
 
-			_ = workspace.MappingsChanged
+			_ = mappingStore.MappingsChanged
 				.Subscribe(_ =>
 				{
 					if (!hasPendingAliasEdit)
 					{
-						string displayName = workspace.GetPropertyDisplayName(InstanceName, Name);
+						string displayName = mappingStore.GetPropertyDisplayName(InstanceName, Name);
 						if (!string.Equals(AliasText.Value, displayName, StringComparison.Ordinal))
 						{
 							syncingAliasFromWorkspace = true;
@@ -130,16 +139,16 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 				.AddTo(disposables);
 		}
 
-		_ = workspace.StreamRemovedFromWindow
+		_ = windowRegistry.StreamRemovedFromWindow
 			.Where(streamId => ActiveStreamId == streamId)
 			.Subscribe(_ => SyncStreamState(null))
 			.AddTo(disposables);
 
-		_ = workspace.WaveformWindowsChanged
+		_ = windowRegistry.WaveformWindowsChanged
 			.Where(_ => ActiveStreamId.HasValue)
 			.Subscribe(_ =>
 				AssignedWaveformWindowTitle.Value =
-					workspace.FindAssignedWindowTitle(ActiveStreamId!.Value))
+					windowRegistry.FindAssignedWindowTitle(ActiveStreamId!.Value))
 			.AddTo(disposables);
 	}
 
@@ -168,7 +177,7 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 	public string Label => $"{InstanceName}.{Name}";
 
 	ImmutableDictionary<byte, string>? CurrentEnumLabels
-		=> workspace.GetEnumLabels(InstanceName, Name);
+		=> mappingStore.GetEnumLabels(InstanceName, Name);
 
 	public void ApplyExternalValue(PropertyValue value)
 	{
@@ -198,7 +207,7 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 	public void Dispose() => disposables.Dispose();
 
 	string ResolveDisplayName()
-		=> workspace.GetPropertyDisplayName(InstanceName, Name);
+		=> mappingStore.GetPropertyDisplayName(InstanceName, Name);
 
 	ImmutableArray<string> ResolveEnumOptions()
 	{
@@ -265,7 +274,7 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 			if (previous.HasValue)
 			{
 				editHistory.Record(new PropertyEditRecord(Target, previous.Value, applied));
-				workspace.NotifyHistoryChanged();
+				signals.NotifyHistoryChanged();
 			}
 
 			ApplyExternalValue(applied);
@@ -286,7 +295,7 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 		{
 			if (IsSubscribed.Value)
 			{
-				uint streamId = ActiveStreamId ?? workspace.AllocateStreamId();
+				uint streamId = ActiveStreamId ?? streamSession.AllocateStreamId();
 				uint periodMs = PeriodMs.Value == 0 ? DefaultPeriodMs : PeriodMs.Value;
 				PeriodMs.Value = periodMs;
 
@@ -296,9 +305,9 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 					.ConfigureAwait(false);
 
 				ActiveStreamId = streamId;
-				int? targetWindowId = workspace.FindWindowIdByTitle(
+				int? targetWindowId = windowRegistry.FindWindowIdByTitle(
 					AssignedWaveformWindowTitle.Value);
-				workspace.UpsertStream(config, Label, targetWindowId);
+				streamSession.UpsertStream(config, Label, targetWindowId);
 			}
 			else if (ActiveStreamId is uint existingId)
 			{
@@ -307,7 +316,7 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 					.ConfigureAwait(false);
 
 				ActiveStreamId = null;
-				workspace.RemoveStreamByTarget(Target);
+				streamSession.RemoveStreamByTarget(Target);
 			}
 		}
 		catch (OperationCanceledException)

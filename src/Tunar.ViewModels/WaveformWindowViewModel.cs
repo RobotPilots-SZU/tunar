@@ -12,7 +12,8 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 {
 	readonly ITuningService tuningService;
 	readonly ICsvExportService csvExportService;
-	readonly TuningWorkspaceService workspace;
+	readonly WaveformWindowRegistry windowRegistry;
+	readonly StreamSessionService streamSession;
 	readonly CompositeDisposable disposables = [];
 	readonly Lock sync = new();
 	readonly HashSet<uint> activeStreamIds = [];
@@ -28,11 +29,13 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 	public WaveformWindowViewModel(
 		ITuningService tuningService,
 		ICsvExportService csvExportService,
-		TuningWorkspaceService workspace)
+		WaveformWindowRegistry windowRegistry,
+		StreamSessionService streamSession)
 	{
 		this.tuningService = tuningService;
 		this.csvExportService = csvExportService;
-		this.workspace = workspace;
+		this.windowRegistry = windowRegistry;
+		this.streamSession = streamSession;
 
 		_ = titleStream.AddTo(disposables);
 		_ = seriesStream.AddTo(disposables);
@@ -100,18 +103,18 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 		WindowId = config.Id;
 		titleStream.OnNext(config.Title);
 
-		var seed = initialSeries ?? workspace.ResolveSeriesForWindow(config.Id);
+		var seed = initialSeries ?? streamSession.ResolveSeriesForWindow(config.Id);
 		SyncSeries(seed);
 
-		_ = workspace.WaveformWindowsChanged
+		_ = windowRegistry.WaveformWindowsChanged
 			.Select(list => list.FirstOrDefault(w => w.Id == WindowId)?.Title)
 			.Where(static title => !string.IsNullOrEmpty(title))
 			.Select(static title => title!)
 			.Subscribe(titleStream.OnNext)
 			.AddTo(disposables);
 
-		_ = workspace.StreamsChanged
-			.Subscribe(_ => SyncSeries(workspace.ResolveSeriesForWindow(WindowId)))
+		_ = streamSession.StreamsChanged
+			.Subscribe(_ => SyncSeries(streamSession.ResolveSeriesForWindow(WindowId)))
 			.AddTo(disposables);
 
 		_ = tuningService.StreamData
@@ -228,7 +231,7 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 		{
 			seriesStream.OnNext(nextSeries);
 			(item as IDisposable)?.Dispose();
-			workspace.RemoveSeriesFromWindow(WindowId, item.StreamId);
+			streamSession.RemoveSeriesFromWindow(WindowId, item.StreamId);
 		}
 	}
 

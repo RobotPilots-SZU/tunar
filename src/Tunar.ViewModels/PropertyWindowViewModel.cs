@@ -28,7 +28,10 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 
 	readonly ITuningService tuningService;
 	readonly PropertyEditHistory editHistory;
-	readonly TuningWorkspaceService workspace;
+	readonly MappingStoreService mappingStore;
+	readonly WaveformWindowRegistry windowRegistry;
+	readonly StreamSessionService streamSession;
+	readonly WorkspaceSignals signals;
 	readonly CompositeDisposable disposables = [];
 	readonly Subject<string?> statusStream = new();
 	readonly Subject<IMappingEditorViewModel> mappingEditorRequested = new();
@@ -38,11 +41,17 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 	public PropertyWindowViewModel(
 		ITuningService tuningService,
 		PropertyEditHistory editHistory,
-		TuningWorkspaceService workspace)
+		MappingStoreService mappingStore,
+		WaveformWindowRegistry windowRegistry,
+		StreamSessionService streamSession,
+		WorkspaceSignals signals)
 	{
 		this.tuningService = tuningService;
 		this.editHistory = editHistory;
-		this.workspace = workspace;
+		this.mappingStore = mappingStore;
+		this.windowRegistry = windowRegistry;
+		this.streamSession = streamSession;
+		this.signals = signals;
 
 		_ = statusStream.AddTo(disposables);
 		_ = mappingEditorRequested.AddTo(disposables);
@@ -52,14 +61,14 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			.ToReadOnlyBindableReactiveProperty(null)
 			.AddTo(disposables);
 
-		var canUndoStream = workspace.HistoryChanged
+		var canUndoStream = signals.HistoryChanged
 			.Select(_ => editHistory.CanUndo)
 			.Publish();
 		CanUndo = canUndoStream
 			.ToReadOnlyBindableReactiveProperty(editHistory.CanUndo)
 			.AddTo(disposables);
 
-		var canRedoStream = workspace.HistoryChanged
+		var canRedoStream = signals.HistoryChanged
 			.Select(_ => editHistory.CanRedo)
 			.Publish();
 		CanRedo = canRedoStream
@@ -88,7 +97,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			.CombineLatest(
 				discoverResults,
 				debouncedQuery,
-				workspace.MappingsChanged.Prepend(Unit.Default),
+				mappingStore.MappingsChanged.Prepend(Unit.Default),
 				static (source, query, _) => (source, query))
 			.ObserveOnThreadPool()
 			.Select(static tuple => FilterInstances(tuple.source, tuple.query))
@@ -139,9 +148,9 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<InstanceViewModel>> Instances { get; }
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
-		AvailableWaveformWindows => workspace.WaveformWindows;
+		AvailableWaveformWindows => windowRegistry.WaveformWindows;
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowTitles
-		=> workspace.WaveformWindowTitles;
+		=> windowRegistry.WaveformWindowTitles;
 	public IReadOnlyBindableReactiveProperty<bool> CanUndo { get; }
 	public IReadOnlyBindableReactiveProperty<bool> CanRedo { get; }
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
@@ -230,7 +239,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			return;
 		}
 
-		var editor = new MappingEditorViewModel(instance, workspace);
+		var editor = new MappingEditorViewModel(instance, mappingStore);
 		_ = editor.Saved
 			.Subscribe(_ => statusStream.OnNext(string.Format(
 				CultureInfo.CurrentCulture,
@@ -243,12 +252,12 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 
 	void OpenEnumRulesEditor()
 	{
-		var editor = new EnumRulesEditorViewModel(workspace);
+		var editor = new EnumRulesEditorViewModel(mappingStore);
 		_ = editor.Saved
 			.Subscribe(_ => statusStream.OnNext(string.Format(
 				CultureInfo.CurrentCulture,
 				EnumRulesSavedFormat,
-				workspace.EnumRulesSnapshot.Length)))
+				mappingStore.EnumRulesSnapshot.Length)))
 			.AddTo(disposables);
 		enumRulesEditorRequested.OnNext(editor);
 	}
@@ -268,7 +277,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			var template = await InstanceTemplateService
 				.LoadAsync(request.FilePath, cancellationToken)
 				.ConfigureAwait(false);
-			workspace.ApplyTemplateToInstance(request.InstanceName, template);
+			mappingStore.ApplyTemplateToInstance(request.InstanceName, template);
 			statusStream.OnNext(string.Format(
 				CultureInfo.CurrentCulture,
 				TemplateImportedFormat,
@@ -294,7 +303,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 		}
 
 		statusStream.OnNext(null);
-		var template = workspace.GetTemplateForInstance(request.InstanceName);
+		var template = mappingStore.GetTemplateForInstance(request.InstanceName);
 		if (template is null)
 		{
 			statusStream.OnNext(string.Format(
@@ -356,13 +365,16 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 						prop,
 						tuningService,
 						editHistory,
-						workspace);
+						mappingStore,
+						windowRegistry,
+						streamSession,
+						signals);
 
 					if (streamsByTarget.TryGetValue(item.Target, out var existingStream))
 					{
 						item.SyncStreamState(
 							existingStream,
-							workspace.FindAssignedWindowTitle(existingStream.StreamId));
+							windowRegistry.FindAssignedWindowTitle(existingStream.StreamId));
 						discoveredStreams.Add((existingStream, item.Label));
 					}
 
@@ -371,10 +383,10 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 				}
 
 				string instanceName = instance.Name;
-				var displayName = workspace.MappingsChanged
-					.Select(_ => workspace.GetInstanceDisplayName(instanceName))
+				var displayName = mappingStore.MappingsChanged
+					.Select(_ => mappingStore.GetInstanceDisplayName(instanceName))
 					.ToReadOnlyBindableReactiveProperty(
-						workspace.GetInstanceDisplayName(instanceName));
+						mappingStore.GetInstanceDisplayName(instanceName));
 
 				instanceBuilder.Add(new InstanceViewModel(
 					instance.InstanceId,
@@ -383,7 +395,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 					propBuilder.ToImmutable()));
 			}
 
-			workspace.SetDiscoveredState(
+			streamSession.SetDiscoveredState(
 				discoveredStreams,
 				allItems.ToImmutable(),
 				snapshot.StreamingEnabled);
@@ -411,7 +423,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			: editHistory.TryPopRedo(out edit);
 		if (!popped)
 		{
-			workspace.NotifyHistoryChanged();
+			signals.NotifyHistoryChanged();
 			return;
 		}
 
@@ -433,7 +445,7 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 		}
 		finally
 		{
-			workspace.NotifyHistoryChanged();
+			signals.NotifyHistoryChanged();
 		}
 	}
 }

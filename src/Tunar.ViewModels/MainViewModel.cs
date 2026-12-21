@@ -20,7 +20,9 @@ public sealed class MainViewModel : IMainViewModel
 
 	readonly ITuningService tuningService;
 	readonly IPresetService presetService;
-	readonly TuningWorkspaceService workspace;
+	readonly MappingStoreService mappingStore;
+	readonly WaveformWindowRegistry windowRegistry;
+	readonly StreamSessionService streamSession;
 	readonly Func<PropertyWindowViewModel> propertyWindowFactory;
 	readonly Func<WaveformWindowViewModel> waveformWindowFactory;
 	readonly CompositeDisposable disposables = [];
@@ -32,20 +34,25 @@ public sealed class MainViewModel : IMainViewModel
 	public MainViewModel(
 		ITuningService tuningService,
 		IPresetService presetService,
-		TuningWorkspaceService workspace,
+		MappingStoreService mappingStore,
+		WaveformWindowRegistry windowRegistry,
+		StreamSessionService streamSession,
+		WorkspaceSignals signals,
 		IConnectionViewModel connection,
 		Func<PropertyWindowViewModel> propertyWindowFactory,
 		Func<WaveformWindowViewModel> waveformWindowFactory)
 	{
 		this.tuningService = tuningService;
 		this.presetService = presetService;
-		this.workspace = workspace;
+		this.mappingStore = mappingStore;
+		this.windowRegistry = windowRegistry;
+		this.streamSession = streamSession;
 		Connection = connection;
 		this.propertyWindowFactory = propertyWindowFactory;
 		this.waveformWindowFactory = waveformWindowFactory;
 
 		_ = statusStream.AddTo(disposables);
-		_ = workspace.PropertyItemsChanged
+		_ = streamSession.PropertyItemsChanged
 			.Subscribe(items => knownPropertyItems = items)
 			.AddTo(disposables);
 
@@ -70,41 +77,47 @@ public sealed class MainViewModel : IMainViewModel
 
 		OpenPropertyWindowCommand = new ReactiveCommand<Unit>().AddTo(disposables);
 		_ = OpenPropertyWindowCommand
-			.Subscribe(_ => workspace.RequestPropertyWindow())
+			.Subscribe(_ => signals.RequestPropertyWindow())
 			.AddTo(disposables);
 
 		CreateWaveformWindowCommand = new ReactiveCommand<Unit>().AddTo(disposables);
 		_ = CreateWaveformWindowCommand
-			.Subscribe(_ => workspace.CreateWaveformWindow())
+			.Subscribe(_ => windowRegistry.CreateWaveformWindow())
 			.AddTo(disposables);
 
 		OpenWaveformWindowCommand = new ReactiveCommand<int>().AddTo(disposables);
 		_ = OpenWaveformWindowCommand
-			.Subscribe(workspace.OpenWaveformWindow)
+			.Subscribe(id =>
+			{
+				if (windowRegistry.FindWindowById(id) is { } config)
+				{
+					signals.RequestWaveformWindow(config);
+				}
+			})
 			.AddTo(disposables);
 
 		RemoveWaveformWindowCommand = new ReactiveCommand<int>().AddTo(disposables);
 		_ = RemoveWaveformWindowCommand
-			.Subscribe(workspace.RemoveWaveformWindow)
+			.Subscribe(windowRegistry.RemoveWaveformWindow)
 			.AddTo(disposables);
 
 		RenameWaveformWindowCommand = new ReactiveCommand<WaveformWindowRenameRequest>()
 			.AddTo(disposables);
 		_ = RenameWaveformWindowCommand
-			.Subscribe(req => workspace.RenameWaveformWindow(req.WindowId, req.Title))
+			.Subscribe(req => windowRegistry.RenameWaveformWindow(req.WindowId, req.Title))
 			.AddTo(disposables);
 
-		_ = workspace.WaveformWindowRemoved
+		_ = windowRegistry.WaveformWindowRemoved
 			.Subscribe(DisposeWaveformWindow)
 			.AddTo(disposables);
 
-		var propertyWindowStream = workspace.PropertyWindowRequested
+		var propertyWindowStream = signals.PropertyWindowRequested
 			.Select(_ => (IPropertyWindowViewModel)GetOrCreatePropertyWindow())
 			.Publish();
 		PropertyWindowRequested = propertyWindowStream;
 		_ = propertyWindowStream.Connect().AddTo(disposables);
 
-		var waveformWindowStream = workspace.WaveformWindowRequested
+		var waveformWindowStream = signals.WaveformWindowRequested
 			.Select(config => (IWaveformWindowViewModel)GetOrCreateWaveformWindow(config))
 			.Publish();
 		WaveformWindowRequested = waveformWindowStream;
@@ -113,10 +126,10 @@ public sealed class MainViewModel : IMainViewModel
 
 	public IConnectionViewModel Connection { get; }
 	public IReadOnlyBindableReactiveProperty<bool> IsStreamingEnabled
-		=> workspace.IsStreamingEnabled;
+		=> streamSession.IsStreamingEnabled;
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
-		WaveformWindows => workspace.WaveformWindows;
+		WaveformWindows => windowRegistry.WaveformWindows;
 	public ReactiveCommand<Unit> ToggleStreamingCommand { get; }
 	public ReactiveCommand<string> SavePresetCommand { get; }
 	public ReactiveCommand<string> LoadPresetCommand { get; }
@@ -168,13 +181,13 @@ public sealed class MainViewModel : IMainViewModel
 	async ValueTask ToggleStreamingCoreAsync(Unit _, CancellationToken cancellationToken)
 	{
 		statusStream.OnNext(null);
-		bool next = !workspace.IsStreamingEnabled.Value;
+		bool next = !streamSession.IsStreamingEnabled.Value;
 		try
 		{
 			await tuningService
 				.SetStreamingEnabledAsync(next, cancellationToken)
 				.ConfigureAwait(false);
-			workspace.SetStreamingEnabled(next);
+			streamSession.SetStreamingEnabled(next);
 			statusStream.OnNext(next ? Strings.StreamingEnabled : Strings.StreamingPaused);
 		}
 		catch (OperationCanceledException)
@@ -198,7 +211,7 @@ public sealed class MainViewModel : IMainViewModel
 		{
 			var byTarget = knownPropertyItems.ToDictionary(static item => item.Target);
 			var streamEntries = new List<PresetStreamEntry>();
-			foreach (var (config, _) in workspace.ActiveStreamsSnapshot)
+			foreach (var (config, _) in streamSession.ActiveStreamsSnapshot)
 			{
 				if (byTarget.TryGetValue(config.Target, out var item))
 				{
@@ -231,12 +244,12 @@ public sealed class MainViewModel : IMainViewModel
 				Port: Connection.Port.Value,
 				Streams: [.. streamEntries],
 				Properties: [.. propertyEntries],
-				WaveformWindows: workspace.WaveformWindows.Value,
-				Templates: workspace.TemplatesSnapshot,
-				InstanceAliases: workspace.InstanceAliasesSnapshot,
-				InstanceTemplateBindings: workspace.InstanceTemplateBindingsSnapshot,
-				EnumRules: workspace.EnumRulesSnapshot,
-				PropertyAliases: workspace.PropertyAliasesSnapshot);
+				WaveformWindows: windowRegistry.WaveformWindows.Value,
+				Templates: mappingStore.TemplatesSnapshot,
+				InstanceAliases: mappingStore.InstanceAliasesSnapshot,
+				InstanceTemplateBindings: mappingStore.InstanceTemplateBindingsSnapshot,
+				EnumRules: mappingStore.EnumRulesSnapshot,
+				PropertyAliases: mappingStore.PropertyAliasesSnapshot);
 			await presetService
 				.SaveAsync(filePath, preset, cancellationToken)
 				.ConfigureAwait(false);
@@ -269,13 +282,13 @@ public sealed class MainViewModel : IMainViewModel
 				.ConfigureAwait(false);
 			Connection.Host.Value = preset.Host;
 			Connection.Port.Value = preset.Port;
-			workspace.ReplaceMappings(
+			mappingStore.ReplaceMappings(
 				preset.Templates,
 				preset.InstanceAliases,
 				preset.InstanceTemplateBindings,
 				preset.EnumRules,
 				preset.PropertyAliases);
-			workspace.ReplaceWaveformWindows(preset.WaveformWindows);
+			windowRegistry.ReplaceWaveformWindows(preset.WaveformWindows);
 
 			var byName = knownPropertyItems
 				.ToDictionary(static item => (item.InstanceName, item.Name));
@@ -310,10 +323,10 @@ public sealed class MainViewModel : IMainViewModel
 				await tuningService
 					.SetStreamAsync(config, cancellationToken)
 					.ConfigureAwait(false);
-				int? windowId = workspace.FindAssignedWindowId(entry.StreamId);
-				string windowTitle = workspace.FindAssignedWindowTitle(entry.StreamId);
+				int? windowId = windowRegistry.FindAssignedWindowId(entry.StreamId);
+				string windowTitle = windowRegistry.FindAssignedWindowTitle(entry.StreamId);
 				item.SyncStreamState(config, windowTitle);
-				workspace.UpsertStream(config, item.Label, windowId);
+				streamSession.UpsertStream(config, item.Label, windowId);
 			}
 
 			statusStream.OnNext(string.Format(

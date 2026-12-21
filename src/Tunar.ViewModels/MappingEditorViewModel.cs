@@ -39,19 +39,19 @@ public sealed class MappingEditorViewModel : IMappingEditorViewModel
 	static readonly CompositeFormat InvalidEnumEntryFormat =
 		CompositeFormat.Parse(Strings.MappingInvalidEnumEntry);
 
-	readonly TuningWorkspaceService workspace;
+	readonly MappingStoreService mappingStore;
 	readonly CompositeDisposable disposables = [];
 	readonly Subject<string?> errorStream = new();
 	readonly Subject<Unit> saved = new();
 
 	public MappingEditorViewModel(
 		InstanceViewModel instance,
-		TuningWorkspaceService workspace)
+		MappingStoreService mappingStore)
 	{
-		this.workspace = workspace;
+		this.mappingStore = mappingStore;
 		InstanceName = instance.Name;
 
-		var existingTemplate = workspace.GetTemplateForInstance(instance.Name);
+		var existingTemplate = mappingStore.GetTemplateForInstance(instance.Name);
 		string initialTemplateName = existingTemplate?.TemplateName ?? instance.Name;
 		string initialInstanceAlias = existingTemplate?.InstanceAlias ?? string.Empty;
 
@@ -144,7 +144,7 @@ public sealed class MappingEditorViewModel : IMappingEditorViewModel
 			InstanceAlias: instanceAlias,
 			Properties: mappings.ToImmutable());
 
-		workspace.ApplyTemplateToInstance(InstanceName, template);
+		mappingStore.ApplyTemplateToInstance(InstanceName, template);
 		saved.OnNext(Unit.Default);
 	}
 

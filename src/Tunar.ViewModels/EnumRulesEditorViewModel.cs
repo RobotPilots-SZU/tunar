@@ -35,21 +35,21 @@ public sealed class EnumRuleEntryViewModel : IEnumRuleEntryViewModel, IDisposabl
 
 public sealed class EnumRulesEditorViewModel : IEnumRulesEditorViewModel
 {
-	readonly TuningWorkspaceService workspace;
+	readonly MappingStoreService mappingStore;
 	readonly CompositeDisposable disposables = [];
 	readonly Subject<ImmutableArray<IEnumRuleEntryViewModel>> rulesStream = new();
 	readonly Subject<string?> errorStream = new();
 	readonly Subject<Unit> saved = new();
 
-	public EnumRulesEditorViewModel(TuningWorkspaceService workspace)
+	public EnumRulesEditorViewModel(MappingStoreService mappingStore)
 	{
-		this.workspace = workspace;
+		this.mappingStore = mappingStore;
 
 		_ = rulesStream.AddTo(disposables);
 		_ = errorStream.AddTo(disposables);
 		_ = saved.AddTo(disposables);
 
-		var initialRules = workspace.EnumRulesSnapshot
+		var initialRules = mappingStore.EnumRulesSnapshot
 			.Select(rule => (IEnumRuleEntryViewModel)new EnumRuleEntryViewModel(
 				rule.RuleName,
 				string.Join(Environment.NewLine, rule.Patterns),
@@ -141,7 +141,7 @@ public sealed class EnumRulesEditorViewModel : IEnumRulesEditorViewModel
 				EnumLabels: enumLabels));
 		}
 
-		workspace.ReplaceEnumRules(builder.ToImmutable());
+		mappingStore.ReplaceEnumRules(builder.ToImmutable());
 		saved.OnNext(Unit.Default);
 	}
 }
