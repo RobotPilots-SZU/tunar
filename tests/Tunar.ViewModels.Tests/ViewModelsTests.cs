@@ -285,6 +285,71 @@ public sealed class ViewModelsTests
 	}
 
 	[Fact]
+	public void WaveformWindowTrackModeDefaultsTrueAndSupportsToggleAndIdempotentSet()
+	{
+		var service = new FakeTuningService();
+		var csv = new FakeCsvExportService();
+		using var mappingStore = new MappingStoreService();
+		using var windowRegistry = new WaveformWindowRegistry();
+		using var streamSession = new StreamSessionService(windowRegistry);
+		using var vm = new WaveformWindowViewModel(
+				service,
+				csv,
+				windowRegistry,
+				streamSession,
+				mappingStore)
+			.Initialize(new WaveformWindowConfig(1, "TrackTest", []));
+
+		Assert.True(vm.IsTrackMode.Value);
+
+		vm.ToggleTrackModeCommand.Execute(Unit.Default);
+		Assert.False(vm.IsTrackMode.Value);
+
+		vm.SetTrackModeCommand.Execute(false);
+		Assert.False(vm.IsTrackMode.Value);
+
+		vm.SetTrackModeCommand.Execute(true);
+		Assert.True(vm.IsTrackMode.Value);
+
+		vm.SetTrackModeCommand.Execute(true);
+		Assert.True(vm.IsTrackMode.Value);
+
+		vm.ToggleTrackModeCommand.Execute(Unit.Default);
+		Assert.False(vm.IsTrackMode.Value);
+	}
+
+	[Fact]
+	public void WaveformGapPolicyBreaksOnMissingDataSequenceJumpTimeGapAndRollback()
+	{
+		var emptyCursor = new WaveformSampleCursor(false, 0, 0);
+		Assert.True(WaveformGapPolicy.ShouldStartNewSegment(emptyCursor, 0, 100, 20));
+
+		var cursor = new WaveformSampleCursor(true, 10, 1000);
+		// Continuous sample within period threshold
+		Assert.False(WaveformGapPolicy.ShouldStartNewSegment(cursor, 11, 1020, 20));
+
+		// Boundary: max(20 * 2.5, 20 + 50) = 70ms is still continuous
+		Assert.False(WaveformGapPolicy.ShouldStartNewSegment(cursor, 11, 1070, 20));
+
+		// Time gap exceeding threshold breaks segment
+		Assert.True(WaveformGapPolicy.ShouldStartNewSegment(cursor, 11, 1071, 20));
+
+		// Sequence drop breaks segment even if dt is normal
+		Assert.True(WaveformGapPolicy.ShouldStartNewSegment(cursor, 12, 1020, 20));
+
+		// Duplicate sequence breaks segment
+		Assert.True(WaveformGapPolicy.ShouldStartNewSegment(cursor, 10, 1020, 20));
+
+		// Timestamp rollback breaks segment
+		Assert.True(WaveformGapPolicy.ShouldStartNewSegment(cursor, 11, 999, 20));
+
+		// Period 0 disables time gap check while retaining seq and rollback checks
+		Assert.False(WaveformGapPolicy.ShouldStartNewSegment(cursor, 11, 5000, 0));
+		Assert.True(WaveformGapPolicy.ShouldStartNewSegment(cursor, 12, 1020, 0));
+		Assert.True(WaveformGapPolicy.ShouldStartNewSegment(cursor, 11, 500, 0));
+	}
+
+	[Fact]
 	public void PropertyValueParserHandlesInvalidInputsAndEnum8Mappings()
 	{
 		Assert.False(PropertyValueParser.TryParse(PropertyType.F32, "", out _, out string? err));

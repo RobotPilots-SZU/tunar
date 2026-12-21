@@ -95,6 +95,15 @@
 	<x:String x:Key="String.Waveform.Remove">Remove</x:String>
 	<x:String x:Key="String.Waveform.TogglePause">Pause / Resume</x:String>
 	<x:String x:Key="String.Waveform.PausedLabel">Paused</x:String>
+	<x:String x:Key="String.Waveform.TrackMode">Track</x:String>
+	<x:String x:Key="String.Waveform.TrackModeTooltip">Keep the X axis following the latest time window while preserving current X span and Y scale. Does not affect Pause, Recording, or device Streaming; panning or horizontal box-zoom turns Track off.</x:String>
+	<x:String x:Key="String.Waveform.ControlsHeader">Controls</x:String>
+	<x:String x:Key="String.Waveform.ControlsPan">Left-drag: Pan</x:String>
+	<x:String x:Key="String.Waveform.ControlsZoom">Wheel: Zoom (Ctrl/Shift: axis)</x:String>
+	<x:String x:Key="String.Waveform.ControlsBoxZoom">Middle / Alt+Left drag: Box zoom</x:String>
+	<x:String x:Key="String.Waveform.ControlsBoxLock">Ctrl / Shift + box: Lock X / Y</x:String>
+	<x:String x:Key="String.Waveform.ControlsFit">Middle-click / A: Fit all</x:String>
+	<x:String x:Key="String.Waveform.ControlsAutoY">Middle-click Y axis: Auto Y</x:String>
 	<x:String x:Key="String.Waveform.Clear">Clear</x:String>
 	<x:String x:Key="String.Waveform.ToggleRecord">Record / Stop</x:String>
 	<x:String x:Key="String.Waveform.RecordingLabel">Recording</x:String>

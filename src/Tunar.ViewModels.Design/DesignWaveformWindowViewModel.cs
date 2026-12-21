@@ -18,6 +18,7 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 	readonly BindableReactiveProperty<string> title;
 	readonly BindableReactiveProperty<ImmutableArray<IWaveformSeriesViewModel>> series;
 	readonly BindableReactiveProperty<bool> isPaused = new(false);
+	readonly BindableReactiveProperty<bool> isTrackMode = new(true);
 	readonly BindableReactiveProperty<bool> isRecording = new(false);
 	readonly BindableReactiveProperty<int> recordedSampleCount = new(0);
 	readonly Subject<StreamSample> samples = new();
@@ -73,6 +74,14 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 		_ = TogglePauseCommand.Subscribe(_ => isPaused.Value = !isPaused.Value)
 			.AddTo(ref disposables);
 
+		ToggleTrackModeCommand = new ReactiveCommand<Unit>();
+		_ = ToggleTrackModeCommand.Subscribe(_ => isTrackMode.Value = !isTrackMode.Value)
+			.AddTo(ref disposables);
+
+		SetTrackModeCommand = new ReactiveCommand<bool>();
+		_ = SetTrackModeCommand.Subscribe(value => isTrackMode.Value = value)
+			.AddTo(ref disposables);
+
 		ClearCommand = new ReactiveCommand<Unit>();
 		_ = ClearCommand.Subscribe(_ =>
 		{
@@ -103,6 +112,8 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 
 	public IReadOnlyBindableReactiveProperty<bool> IsPaused => isPaused;
 
+	public IReadOnlyBindableReactiveProperty<bool> IsTrackMode => isTrackMode;
+
 	public IReadOnlyBindableReactiveProperty<bool> IsRecording => isRecording;
 
 	public IReadOnlyBindableReactiveProperty<int> RecordedSampleCount => recordedSampleCount;
@@ -112,6 +123,10 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 	public Observable<Unit> Cleared => cleared;
 
 	public ReactiveCommand<Unit> TogglePauseCommand { get; }
+
+	public ReactiveCommand<Unit> ToggleTrackModeCommand { get; }
+
+	public ReactiveCommand<bool> SetTrackModeCommand { get; }
 
 	public ReactiveCommand<Unit> ClearCommand { get; }
 
@@ -175,6 +190,8 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 	{
 		disposables.Dispose();
 		TogglePauseCommand.Dispose();
+		ToggleTrackModeCommand.Dispose();
+		SetTrackModeCommand.Dispose();
 		ClearCommand.Dispose();
 		ToggleRecordCommand.Dispose();
 		ExportCsvCommand.Dispose();
@@ -188,6 +205,7 @@ public sealed class DesignWaveformWindowViewModel : IWaveformWindowViewModel
 		title.Dispose();
 		series.Dispose();
 		isPaused.Dispose();
+		isTrackMode.Dispose();
 		isRecording.Dispose();
 		recordedSampleCount.Dispose();
 		samples.Dispose();

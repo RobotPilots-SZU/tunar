@@ -64,6 +64,16 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 			.ToReadOnlyBindableReactiveProperty(false)
 			.AddTo(disposables);
 
+		ToggleTrackModeCommand = new ReactiveCommand<Unit>().AddTo(disposables);
+		SetTrackModeCommand = new ReactiveCommand<bool>().AddTo(disposables);
+		IsTrackMode = Observable
+			.Merge(
+				ToggleTrackModeCommand.Select(static _ => (bool?)null), // null 表示切换. 懒得开枚举了
+				SetTrackModeCommand.Select(static value => (bool?)value))
+			.Scan(true, static (tracking, next) => next ?? !tracking)
+			.ToReadOnlyBindableReactiveProperty(true)
+			.AddTo(disposables);
+
 		ToggleRecordCommand = new ReactiveCommand<Unit>().AddTo(disposables);
 		IsRecording = ToggleRecordCommand
 			.Scan(false, static (recording, _) => !recording)
@@ -84,11 +94,14 @@ public sealed class WaveformWindowViewModel : IWaveformWindowViewModel
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<IWaveformSeriesViewModel>> Series
 	{ get; }
 	public IReadOnlyBindableReactiveProperty<bool> IsPaused { get; }
+	public IReadOnlyBindableReactiveProperty<bool> IsTrackMode { get; }
 	public IReadOnlyBindableReactiveProperty<bool> IsRecording { get; }
 	public IReadOnlyBindableReactiveProperty<int> RecordedSampleCount { get; }
 	public Observable<StreamSample> Samples => samples;
 	public Observable<Unit> Cleared => cleared;
 	public ReactiveCommand<Unit> TogglePauseCommand { get; }
+	public ReactiveCommand<Unit> ToggleTrackModeCommand { get; }
+	public ReactiveCommand<bool> SetTrackModeCommand { get; }
 	public ReactiveCommand<Unit> ClearCommand { get; }
 	public ReactiveCommand<Unit> ToggleRecordCommand { get; }
 	public ReactiveCommand<string> ExportCsvCommand { get; }

@@ -26,6 +26,25 @@
 					           Text="{DynamicResource String.Waveform.PausedLabel}" />
 				</Border>
 
+				<ToggleButton Classes="compact"
+				              Margin="0,0,12,0"
+				              IsChecked="{Binding IsTrackMode.Value, Mode=OneWay}"
+				              Command="{Binding ToggleTrackModeCommand}"
+				              ToolTip.Tip="{DynamicResource String.Waveform.TrackModeTooltip}">
+					<StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+						<Ellipse Width="10"
+						         Height="10"
+						         IsVisible="{Binding IsTrackMode.Value}"
+						         Fill="{DynamicResource Brush.Status.Connected}" />
+						<Ellipse Width="10"
+						         Height="10"
+						         IsVisible="{Binding !IsTrackMode.Value}"
+						         Fill="{DynamicResource Brush.Status.Disconnected}" />
+						<TextBlock VerticalAlignment="Center"
+						           Text="{DynamicResource String.Waveform.TrackMode}" />
+					</StackPanel>
+				</ToggleButton>
+
 				<Button Classes="compact"
 				        Margin="0,0,12,0"
 				        Content="{DynamicResource String.Waveform.Clear}"
@@ -58,7 +77,7 @@
 		<Grid Grid.Row="1" ColumnDefinitions="240,*">
 			<!-- Series list sidebar -->
 			<Border Grid.Column="0" Classes="panel" Margin="0,0,8,0">
-				<Grid RowDefinitions="Auto,*">
+				<Grid RowDefinitions="Auto,*,Auto">
 					<TextBlock Grid.Row="0"
 					           Margin="0,0,0,6"
 					           Classes="header"
@@ -114,6 +133,32 @@
 							</ItemsControl.ItemTemplate>
 						</ItemsControl>
 					</ScrollViewer>
+
+					<!-- Interaction hints -->
+					<Border Grid.Row="2"
+					        Margin="0,8,0,0"
+					        Padding="0,8,0,0"
+					        BorderBrush="{DynamicResource Brush.Border.Subtle}"
+					        BorderThickness="0,1,0,0">
+						<StackPanel Spacing="2">
+							<TextBlock Classes="caption"
+							           FontWeight="SemiBold"
+							           Margin="0,0,0,2"
+							           Text="{DynamicResource String.Waveform.ControlsHeader}" />
+							<TextBlock Classes="caption"
+							           Text="{DynamicResource String.Waveform.ControlsPan}" />
+							<TextBlock Classes="caption"
+							           Text="{DynamicResource String.Waveform.ControlsZoom}" />
+							<TextBlock Classes="caption"
+							           Text="{DynamicResource String.Waveform.ControlsBoxZoom}" />
+							<TextBlock Classes="caption"
+							           Text="{DynamicResource String.Waveform.ControlsBoxLock}" />
+							<TextBlock Classes="caption"
+							           Text="{DynamicResource String.Waveform.ControlsFit}" />
+							<TextBlock Classes="caption"
+							           Text="{DynamicResource String.Waveform.ControlsAutoY}" />
+						</StackPanel>
+					</Border>
 				</Grid>
 			</Border>
 

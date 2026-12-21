@@ -23,6 +23,7 @@ public interface IWaveformWindowViewModel : IDisposable
 	IReadOnlyBindableReactiveProperty<string> Title { get; }
 	IReadOnlyBindableReactiveProperty<ImmutableArray<IWaveformSeriesViewModel>> Series { get; }
 	IReadOnlyBindableReactiveProperty<bool> IsPaused { get; }
+	IReadOnlyBindableReactiveProperty<bool> IsTrackMode { get; }
 	IReadOnlyBindableReactiveProperty<bool> IsRecording { get; }
 	IReadOnlyBindableReactiveProperty<int> RecordedSampleCount { get; }
 
@@ -37,6 +38,8 @@ public interface IWaveformWindowViewModel : IDisposable
 	Observable<Unit> Cleared { get; }
 
 	ReactiveCommand<Unit> TogglePauseCommand { get; }
+	ReactiveCommand<Unit> ToggleTrackModeCommand { get; }
+	ReactiveCommand<bool> SetTrackModeCommand { get; }
 	ReactiveCommand<Unit> ClearCommand { get; }
 	ReactiveCommand<Unit> ToggleRecordCommand { get; }
 	ReactiveCommand<string> ExportCsvCommand { get; }
