@@ -40,6 +40,10 @@
         }
         // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           LD_LIBRARY_PATH = lib.makeLibraryPath nativeRuntimeLibs;
+          # Workaround for nixpkgs dotnet-sdk-11.0.100: libmscordaccore.so references
+          # libunwind symbols (e.g. _Ux86_64_step) without listing it in DT_NEEDED,
+          # causing vsdbg to fail with "Failed to load the .NET debugging services".
+          LD_PRELOAD = "${pkgs.libunwind}/lib/libunwind-${pkgs.stdenv.hostPlatform.parsed.cpu.name}.so";
         };
       };
     };

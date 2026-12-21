@@ -1,0 +1,28 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "C#: App Debug",
+			"type": "dotnet",
+			"request": "launch",
+			"projectPath": "${workspaceFolder}/src/Tunar.App/Tunar.App.csproj"
+		},
+		{
+			"name": "C#: App Launch (coreclr)",
+			"type": "coreclr",
+			"request": "launch",
+			"preLaunchTask": "build:app",
+			"program": "${workspaceFolder}/src/Tunar.App/bin/Debug/net11.0/Tunar.App.dll",
+			"args": [],
+			"cwd": "${workspaceFolder}",
+			"stopAtEntry": false,
+			"console": "internalConsole"
+		},
+		{
+			"name": "C#: Attach to Process",
+			"type": "coreclr",
+			"request": "attach"
+		}
+	]
+}
+
