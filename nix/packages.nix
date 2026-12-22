@@ -50,11 +50,17 @@
           inherit src;
 
           projectFile = "src/Tunar.App/Tunar.App.csproj";
+          testProjectFile = [
+            "tests/Tunar.Protocol.Tests/Tunar.Protocol.Tests.csproj"
+            "tests/Tunar.Core.Tests/Tunar.Core.Tests.csproj"
+            "tests/Tunar.ViewModels.Tests/Tunar.ViewModels.Tests.csproj"
+          ];
           nugetDeps = ./deps.json;
 
           dotnet-sdk = dotnetSdk;
           dotnet-runtime = dotnetRuntime;
           selfContainedBuild = true;
+          doCheck = true;
 
           executables = [ "Tunar.App" ];
 
@@ -73,7 +79,6 @@
 
           dotnetFlags = [
             "-p:Protobuf_ProtocFullPath=${pkgs.protobuf}/bin/protoc"
-            "-p:PublishAot=true"
           ]
           ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
             "-p:SysRoot=${pkgs.apple-sdk.sdkroot}"

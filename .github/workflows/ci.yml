@@ -13,40 +13,76 @@ permissions:
   contents: read
 
 jobs:
-  nix:
-    name: Nix (${{ matrix.rid }})
+  linux:
+    name: Linux NativeAOT (${{ matrix.rid }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             rid: linux-x64
-          - os: ubuntu-24.04-arm
+          - os: ubuntu-22.04-arm
             rid: linux-arm64
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+      RP_PROTO_DIR: ${{ github.workspace }}/_deps/rp-proto
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@main
+      - name: Read rp-proto revision from flake.lock
+        id: rp-proto
+        shell: bash
+        run: |
+          set -euo pipefail
+          rev="$(jq -er '.nodes["rp-proto"].locked.rev' flake.lock)"
+          echo "rev=$rev" >> "$GITHUB_OUTPUT"
 
-      - name: Enable Magic Nix Cache
-        uses: DeterminateSystems/magic-nix-cache-action@main
+      - name: Checkout rp-proto
+        uses: actions/checkout@v4
+        with:
+          repository: RobotPilots-SZU/rp-proto
+          ref: ${{ steps.rp-proto.outputs.rev }}
+          path: _deps/rp-proto
 
-      - name: Run Nix checks
-        run: nix flake check --print-build-logs
+      - name: Install NativeAOT build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang zlib1g-dev
 
-      - name: Build NativeAOT package
-        run: nix build .#tunar --print-build-logs
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Restore solution
+        run: dotnet restore Tunar.slnx
+
+      - name: Run unit tests
+        run: dotnet test Tunar.slnx -c Release --no-restore
+
+      - name: Publish NativeAOT (${{ matrix.rid }})
+        run: >-
+          dotnet publish src/Tunar.App/Tunar.App.csproj
+          -c Release
+          -r ${{ matrix.rid }}
+          -p:PublishAot=true
+          -p:StripSymbols=true
+          -p:DebugType=None
+          -p:DebugSymbols=false
+          -o publish/${{ matrix.rid }}
 
       - name: Package release archive
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist "staging/tunar-${{ matrix.rid }}"
-          cp -rL result/lib/tunar/* "staging/tunar-${{ matrix.rid }}/"
+          cp -a "publish/${{ matrix.rid }}"/. "staging/tunar-${{ matrix.rid }}/"
           tar -C staging -czf "dist/tunar-${{ matrix.rid }}.tar.gz" "tunar-${{ matrix.rid }}"
 
       - name: Upload artifact
@@ -124,7 +160,7 @@ jobs:
   release:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [nix, windows]
+    needs: [linux, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -5,11 +5,13 @@
     <PublishAot>true</PublishAot>
     <!-- Avalonia.Controls.DataGrid and R3 emit third-party IL2104/IL3053 rollup warnings -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2104;IL3053</WarningsNotAsErrors>
+    <_IsLinuxTarget Condition="('$(RuntimeIdentifier)' != '' and $([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('linux', System.StringComparison.OrdinalIgnoreCase))) or ('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Linux')))">true</_IsLinuxTarget>
+    <DefineConstants Condition="'$(_IsLinuxTarget)' == 'true'">$(DefineConstants);LINUX</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
-    <PackageReference Include="Avalonia.Wayland" />
+    <PackageReference Include="Avalonia.Wayland" Condition="'$(_IsLinuxTarget)' == 'true'" />
     <PackageReference Include="Avalonia.Controls.DataGrid" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />

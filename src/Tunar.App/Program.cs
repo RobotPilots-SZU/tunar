@@ -21,7 +21,9 @@ sealed class Program
 		=> AppBuilder
 			.Configure<App>()
 			.UsePlatformDetect()
-			.UseWayland()
+#if LINUX
+			.UseWaylandWithFallback()
+#endif
 			.WithInterFont()
 			.LogToTrace();
 }
