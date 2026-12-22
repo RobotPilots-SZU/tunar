@@ -58,27 +58,6 @@ public sealed class TuningServiceTests
 	}
 
 	[Fact]
-	public void PropertyEditHistoryUndoRedoWorks()
-	{
-		var history = new PropertyEditHistory();
-		var target = new PropertyRef(0, 1);
-		history.Record(new PropertyEditRecord(
-			target,
-			1.0f,
-			2.0f));
-
-		Assert.True(history.CanUndo);
-		Assert.False(history.CanRedo);
-
-		Assert.True(history.TryPopUndo(out var undone));
-		Assert.Equal(1.0f, undone.PreviousValue is float prev ? prev : throw new InvalidOperationException());
-		Assert.True(history.CanRedo);
-
-		Assert.True(history.TryPopRedo(out var redone));
-		Assert.Equal(2.0f, redone.NextValue is float next ? next : throw new InvalidOperationException());
-	}
-
-	[Fact]
 	public async Task CsvAndPresetServicesRoundtrip()
 	{
 		string tempDir = Path.Combine(Path.GetTempPath(), $"tunar-test-{Guid.NewGuid():N}");

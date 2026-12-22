@@ -15,7 +15,7 @@
 - `src/`: 每个程序集占一个独立目录, 依赖单向向下:
   - `Tunar.Models`: 纯数据契约, 零外部依赖.
   - `Tunar.Protocol`: 帧编解码, CRC-16/MCRF4XX, 传输抽象与 TCP 客户端; Protobuf 生成类型设为 `internal`, 对外只暴露基于 `Tunar.Models` 的 API.
-  - `Tunar.Core`: 领域服务 (R3 响应式封装, 丢帧统计, CSV 导出, 预设 JSON 与撤销重做栈), 零 Protobuf 与 UI 依赖.
+  - `Tunar.Core`: 领域服务 (R3 响应式封装, 丢帧统计, CSV 导出与预设 JSON), 零 Protobuf 与 UI 依赖.
   - `Tunar.ViewModels.Abstractions`: ViewModel 接口与不可变契约.
   - `Tunar.ViewModels`: 真实 ViewModel 实现, 共享工作区服务, Jab 模块与 `.resx` 资源.
   - `Tunar.ViewModels.Design`: 纯粹的设计时占位 ViewModel, 仅用于 XAML 预览.

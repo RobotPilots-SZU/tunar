@@ -62,7 +62,6 @@ public sealed class ViewModelsTests
 		var service = new FakeTuningService();
 		var presets = new FakePresetService();
 		var csv = new FakeCsvExportService();
-		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
 		using var streamService = new StreamService(service);
@@ -81,7 +80,6 @@ public sealed class ViewModelsTests
 			() => new PropertyWindowViewModel(
 				service,
 				streamService,
-				history,
 				mappingStore,
 				windowRegistry,
 				streamSession,
@@ -120,16 +118,11 @@ public sealed class ViewModelsTests
 		Assert.Equal("Motor Scope", vm.WaveformWindows.Value[0].Title);
 		Assert.Equal("Motor Scope", receivedA[0].Title.Value);
 
-		// Open PropertyWindow and verify initial Undo/Redo state
+		// Open PropertyWindow
 		IPropertyWindowViewModel? propertyVm = null;
 		using var subProp = vm.PropertyWindowRequested.Subscribe(p => propertyVm = p);
 		vm.OpenPropertyWindowCommand.Execute(Unit.Default);
 		Assert.NotNull(propertyVm);
-
-		Assert.False(propertyVm.CanUndo.Value);
-		Assert.False(propertyVm.CanRedo.Value);
-		Assert.False(propertyVm.UndoCommand.CanExecute());
-		Assert.False(propertyVm.RedoCommand.CanExecute());
 
 		// Discover populates Instances and IsStreamingEnabled on MainViewModel
 		propertyVm.DiscoverCommand.Execute(Unit.Default);
@@ -143,26 +136,12 @@ public sealed class ViewModelsTests
 		Assert.True(freqItem.WriteCommand.CanExecute());
 		Assert.False(outItem.WriteCommand.CanExecute());
 
-		// Read -> Write (records history) -> Undo -> Redo
+		// Read -> Write
 		freqItem.ReadCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => freqItem.CurrentValueText.Value == "1");
 
 		freqItem.EditValueText.Value = "4.5";
 		freqItem.WriteCommand.Execute(Unit.Default);
-		await WaitUntilAsync(() => freqItem.CurrentValueText.Value == "4.5");
-
-		Assert.True(propertyVm.CanUndo.Value);
-		await WaitUntilAsync(propertyVm.UndoCommand.CanExecute);
-		Assert.False(propertyVm.CanRedo.Value);
-
-		propertyVm.UndoCommand.Execute(Unit.Default);
-		await WaitUntilAsync(() => freqItem.CurrentValueText.Value == "1");
-
-		Assert.False(propertyVm.CanUndo.Value);
-		Assert.True(propertyVm.CanRedo.Value);
-		await WaitUntilAsync(propertyVm.RedoCommand.CanExecute);
-
-		propertyVm.RedoCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => freqItem.CurrentValueText.Value == "4.5");
 
 		// Assign outItem stream specifically to the second waveform window by title (alias)
@@ -194,7 +173,6 @@ public sealed class ViewModelsTests
 		var service = new FakeTuningService();
 		var presets = new FakePresetService();
 		var csv = new FakeCsvExportService();
-		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
 		using var streamService = new StreamService(service);
@@ -213,7 +191,6 @@ public sealed class ViewModelsTests
 			() => new PropertyWindowViewModel(
 				service,
 				streamService,
-				history,
 				mappingStore,
 				windowRegistry,
 				streamSession,
@@ -419,7 +396,6 @@ public sealed class ViewModelsTests
 	public async Task WorkspaceTemplateAndAliasDrivePropertyAndInstanceDisplayState()
 	{
 		var service = new FakeTuningService();
-		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
 		using var streamService = new StreamService(service);
@@ -428,7 +404,6 @@ public sealed class ViewModelsTests
 		using var propertyVm = new PropertyWindowViewModel(
 			service,
 			streamService,
-			history,
 			mappingStore,
 			windowRegistry,
 			streamSession,
@@ -449,7 +424,6 @@ public sealed class ViewModelsTests
 			new PropertyDescriptor(2, "type", PropertyType.Enum8, false),
 			service,
 			streamService,
-			history,
 			mappingStore,
 			windowRegistry,
 			streamSession,
@@ -510,7 +484,6 @@ public sealed class ViewModelsTests
 	public async Task InstanceSettingViewModelValidatesAndSavesTemplateToWorkspace()
 	{
 		var service = new FakeTuningService();
-		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
 		using var streamService = new StreamService(service);
@@ -519,7 +492,6 @@ public sealed class ViewModelsTests
 		using var propertyVm = new PropertyWindowViewModel(
 			service,
 			streamService,
-			history,
 			mappingStore,
 			windowRegistry,
 			streamSession,
@@ -535,7 +507,6 @@ public sealed class ViewModelsTests
 			new PropertyDescriptor(2, "type", PropertyType.Enum8, false),
 			service,
 			streamService,
-			history,
 			mappingStore,
 			windowRegistry,
 			streamSession,
@@ -578,7 +549,6 @@ public sealed class ViewModelsTests
 	public void InstanceSettingViewModelSyncsWithStoreWhenIdleAndPreservesLocalEdits()
 	{
 		var service = new FakeTuningService();
-		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
 		using var streamService = new StreamService(service);
@@ -590,7 +560,6 @@ public sealed class ViewModelsTests
 			new PropertyDescriptor(0, "freq", PropertyType.F32, false),
 			service,
 			streamService,
-			history,
 			mappingStore,
 			windowRegistry,
 			streamSession,
@@ -601,7 +570,6 @@ public sealed class ViewModelsTests
 			new PropertyDescriptor(1, "type", PropertyType.Enum8, false),
 			service,
 			streamService,
-			history,
 			mappingStore,
 			windowRegistry,
 			streamSession,
@@ -692,7 +660,6 @@ public sealed class ViewModelsTests
 	public void GlobalEnumRulesMatchWildcardsAndRespectTemplateOverride()
 	{
 		var service = new FakeTuningService();
-		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
 		using var streamService = new StreamService(service);
@@ -704,7 +671,6 @@ public sealed class ViewModelsTests
 			new PropertyDescriptor(0, "mode", PropertyType.Enum8, false),
 			service,
 			streamService,
-			history,
 			mappingStore,
 			windowRegistry,
 			streamSession,
@@ -715,7 +681,6 @@ public sealed class ViewModelsTests
 			new PropertyDescriptor(0, "mode", PropertyType.Enum8, false),
 			service,
 			streamService,
-			history,
 			mappingStore,
 			windowRegistry,
 			streamSession,
@@ -726,7 +691,6 @@ public sealed class ViewModelsTests
 			new PropertyDescriptor(0, "type", PropertyType.Enum8, false),
 			service,
 			streamService,
-			history,
 			mappingStore,
 			windowRegistry,
 			streamSession,
@@ -768,7 +732,6 @@ public sealed class ViewModelsTests
 	public async Task PropertyWindowSearchFiltersByNameAndAliasAndHidesEmptyInstances()
 	{
 		var service = new FakeTuningService();
-		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
 		using var streamService = new StreamService(service);
@@ -777,7 +740,6 @@ public sealed class ViewModelsTests
 		using var propertyVm = new PropertyWindowViewModel(
 			service,
 			streamService,
-			history,
 			mappingStore,
 			windowRegistry,
 			streamSession,
@@ -818,7 +780,6 @@ public sealed class ViewModelsTests
 	{
 		var service = new FakeTuningService();
 		var csv = new FakeCsvExportService();
-		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
 		using var streamService = new StreamService(service);
@@ -842,7 +803,6 @@ public sealed class ViewModelsTests
 			new PropertyDescriptor(0, "freq", PropertyType.F32, false),
 			service,
 			streamService,
-			history,
 			mappingStore,
 			windowRegistry,
 			streamSession,
@@ -919,7 +879,6 @@ public sealed class ViewModelsTests
 	public async Task StreamSlotsAllocateFromZeroEvictLruPausedAndRejectWhenAllActive()
 	{
 		var service = new FakeTuningService();
-		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
 		using var streamService = new StreamService(service);
@@ -934,13 +893,13 @@ public sealed class ViewModelsTests
 
 		using var itemA = new PropertyItemViewModel(
 			0, "wave", new PropertyDescriptor(0, "a", PropertyType.F32, false),
-			service, streamService, history, mappingStore, windowRegistry, streamSession, signals);
+			service, streamService, mappingStore, windowRegistry, streamSession, signals);
 		using var itemB = new PropertyItemViewModel(
 			0, "wave", new PropertyDescriptor(1, "b", PropertyType.F32, false),
-			service, streamService, history, mappingStore, windowRegistry, streamSession, signals);
+			service, streamService, mappingStore, windowRegistry, streamSession, signals);
 		using var itemC = new PropertyItemViewModel(
 			0, "wave", new PropertyDescriptor(2, "c", PropertyType.F32, false),
-			service, streamService, history, mappingStore, windowRegistry, streamSession, signals);
+			service, streamService, mappingStore, windowRegistry, streamSession, signals);
 
 		// Slots allocate starting from 0 per protocol [0, max_streams)
 		itemA.IsSubscribed.Value = true;
@@ -987,7 +946,6 @@ public sealed class ViewModelsTests
 		var service = new FakeTuningService();
 		var presets = new FakePresetService();
 		var csv = new FakeCsvExportService();
-		var history = new PropertyEditHistory();
 		using var mappingStore = new MappingStoreService();
 		using var windowRegistry = new WaveformWindowRegistry();
 		using var streamService = new StreamService(service);
@@ -1004,7 +962,7 @@ public sealed class ViewModelsTests
 			signals,
 			connection,
 			() => new PropertyWindowViewModel(
-				service, streamService, history, mappingStore, windowRegistry, streamSession, signals),
+				service, streamService, mappingStore, windowRegistry, streamSession, signals),
 			() => new WaveformWindowViewModel(
 				service, streamService, csv, windowRegistry, streamSession, mappingStore, signals));
 
@@ -1014,13 +972,13 @@ public sealed class ViewModelsTests
 
 		using var itemA = new PropertyItemViewModel(
 			0, "wave", new PropertyDescriptor(0, "a", PropertyType.F32, false),
-			service, streamService, history, mappingStore, windowRegistry, streamSession, signals);
+			service, streamService, mappingStore, windowRegistry, streamSession, signals);
 		using var itemB = new PropertyItemViewModel(
 			0, "wave", new PropertyDescriptor(1, "b", PropertyType.F32, false),
-			service, streamService, history, mappingStore, windowRegistry, streamSession, signals);
+			service, streamService, mappingStore, windowRegistry, streamSession, signals);
 		using var itemC = new PropertyItemViewModel(
 			0, "wave", new PropertyDescriptor(2, "c", PropertyType.F32, false),
-			service, streamService, history, mappingStore, windowRegistry, streamSession, signals);
+			service, streamService, mappingStore, windowRegistry, streamSession, signals);
 
 		Assert.False(vm.ReleasePausedStreamsCommand.CanExecute());
 		Assert.False(vm.ClearStreamsCommand.CanExecute());

@@ -22,7 +22,6 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 
 	readonly ITuningService tuningService;
 	readonly IStreamService streamService;
-	readonly PropertyEditHistory editHistory;
 	readonly MappingStoreService mappingStore;
 	readonly WaveformWindowRegistry windowRegistry;
 	readonly StreamSessionService streamSession;
@@ -39,7 +38,6 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 		PropertyDescriptor descriptor,
 		ITuningService tuningService,
 		IStreamService streamService,
-		PropertyEditHistory editHistory,
 		MappingStoreService mappingStore,
 		WaveformWindowRegistry windowRegistry,
 		StreamSessionService streamSession,
@@ -54,7 +52,6 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 
 		this.tuningService = tuningService;
 		this.streamService = streamService;
-		this.editHistory = editHistory;
 		this.mappingStore = mappingStore;
 		this.windowRegistry = windowRegistry;
 		this.streamSession = streamSession;
@@ -298,7 +295,6 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 
 		try
 		{
-			var previous = LastValue;
 			await tuningService
 				.SetPropertyAsync(Target, nextValue, cancellationToken)
 				.ConfigureAwait(false);
@@ -310,12 +306,6 @@ public sealed class PropertyItemViewModel : IPropertyItemViewModel, IDisposable
 					.GetPropertyAsync(Target, cancellationToken)
 					.ConfigureAwait(false);
 				applied = readBack;
-			}
-
-			if (previous.HasValue)
-			{
-				editHistory.Record(new PropertyEditRecord(Target, previous.Value, applied));
-				signals.NotifyHistoryChanged();
 			}
 
 			ApplyExternalValue(applied);

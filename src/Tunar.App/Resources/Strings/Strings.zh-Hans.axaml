@@ -12,8 +12,6 @@
 
 	<x:String x:Key="String.Toolbar.Discover">发现</x:String>
 	<x:String x:Key="String.Toolbar.ToggleStreaming">切换推流</x:String>
-	<x:String x:Key="String.Toolbar.Undo">撤销</x:String>
-	<x:String x:Key="String.Toolbar.Redo">重做</x:String>
 	<x:String x:Key="String.Toolbar.SavePreset">保存预设</x:String>
 	<x:String x:Key="String.Toolbar.LoadPreset">加载预设</x:String>
 	<x:String x:Key="String.Toolbar.OpenWaveform">波形窗口</x:String>

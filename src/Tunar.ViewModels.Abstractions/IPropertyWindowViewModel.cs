@@ -16,13 +16,9 @@ public interface IPropertyWindowViewModel : IDisposable
 	{ get; }
 	IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowTitles
 	{ get; }
-	IReadOnlyBindableReactiveProperty<bool> CanUndo { get; }
-	IReadOnlyBindableReactiveProperty<bool> CanRedo { get; }
 	IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
 	BindableReactiveProperty<string> SearchQuery { get; }
 	ReactiveCommand<Unit> DiscoverCommand { get; }
-	ReactiveCommand<Unit> UndoCommand { get; }
-	ReactiveCommand<Unit> RedoCommand { get; }
 	ReactiveCommand<TemplateFileRequest> ImportTemplateCommand { get; }
 	ReactiveCommand<TemplateFileRequest> ExportTemplateCommand { get; }
 	ReactiveCommand<string> InstanceSettingCommand { get; }

@@ -12,8 +12,6 @@
 
 	<x:String x:Key="String.Toolbar.Discover">Discover</x:String>
 	<x:String x:Key="String.Toolbar.ToggleStreaming">Toggle Streaming</x:String>
-	<x:String x:Key="String.Toolbar.Undo">Undo</x:String>
-	<x:String x:Key="String.Toolbar.Redo">Redo</x:String>
 	<x:String x:Key="String.Toolbar.SavePreset">Save Preset</x:String>
 	<x:String x:Key="String.Toolbar.LoadPreset">Load Preset</x:String>
 	<x:String x:Key="String.Toolbar.OpenWaveform">Waveform Window</x:String>

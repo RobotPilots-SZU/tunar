@@ -10,7 +10,6 @@ namespace Tunar.ViewModels;
 [Singleton<IStreamService, StreamService>]
 [Singleton<ICsvExportService, CsvExportService>]
 [Singleton<IPresetService, PresetService>]
-[Singleton<PropertyEditHistory>]
 [Singleton<MappingStoreService>]
 [Singleton<WaveformWindowRegistry>]
 [Singleton<StreamSessionService>]
@@ -26,7 +25,6 @@ public interface ITunarViewModelsModule
 	static Func<PropertyWindowViewModel> CreatePropertyWindowFactory(
 		ITuningService tuningService,
 		IStreamService streamService,
-		PropertyEditHistory editHistory,
 		MappingStoreService mappingStore,
 		WaveformWindowRegistry windowRegistry,
 		StreamSessionService streamSession,
@@ -34,7 +32,6 @@ public interface ITunarViewModelsModule
 		=> () => new PropertyWindowViewModel(
 			tuningService,
 			streamService,
-			editHistory,
 			mappingStore,
 			windowRegistry,
 			streamSession,

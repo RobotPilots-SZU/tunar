@@ -14,8 +14,6 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 		availableWaveformWindows = new([]);
 	readonly BindableReactiveProperty<ImmutableArray<string>> availableWaveformWindowTitles =
 		new([]);
-	readonly BindableReactiveProperty<bool> canUndo = new();
-	readonly BindableReactiveProperty<bool> canRedo = new();
 	readonly BindableReactiveProperty<string?> statusMessage = new();
 
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<InstanceViewModel>> Instances
@@ -27,19 +25,11 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowTitles
 		=> availableWaveformWindowTitles;
 
-	public IReadOnlyBindableReactiveProperty<bool> CanUndo => canUndo;
-
-	public IReadOnlyBindableReactiveProperty<bool> CanRedo => canRedo;
-
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage => statusMessage;
 
 	public BindableReactiveProperty<string> SearchQuery { get; } = new(string.Empty);
 
 	public ReactiveCommand<Unit> DiscoverCommand { get; } = new();
-
-	public ReactiveCommand<Unit> UndoCommand { get; } = new();
-
-	public ReactiveCommand<Unit> RedoCommand { get; } = new();
 
 	public ReactiveCommand<TemplateFileRequest> ImportTemplateCommand { get; } = new();
 
@@ -58,8 +48,6 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 	public void Dispose()
 	{
 		DiscoverCommand.Dispose();
-		UndoCommand.Dispose();
-		RedoCommand.Dispose();
 		ImportTemplateCommand.Dispose();
 		ExportTemplateCommand.Dispose();
 		InstanceSettingCommand.Dispose();
@@ -68,8 +56,6 @@ public sealed class DesignPropertyWindowViewModel : IPropertyWindowViewModel
 		instances.Dispose();
 		availableWaveformWindows.Dispose();
 		availableWaveformWindowTitles.Dispose();
-		canUndo.Dispose();
-		canRedo.Dispose();
 		statusMessage.Dispose();
 	}
 }

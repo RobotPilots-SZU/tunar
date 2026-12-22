@@ -28,7 +28,6 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 
 	readonly ITuningService tuningService;
 	readonly IStreamService streamService;
-	readonly PropertyEditHistory editHistory;
 	readonly MappingStoreService mappingStore;
 	readonly WaveformWindowRegistry windowRegistry;
 	readonly StreamSessionService streamSession;
@@ -42,7 +41,6 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 	public PropertyWindowViewModel(
 		ITuningService tuningService,
 		IStreamService streamService,
-		PropertyEditHistory editHistory,
 		MappingStoreService mappingStore,
 		WaveformWindowRegistry windowRegistry,
 		StreamSessionService streamSession,
@@ -50,7 +48,6 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 	{
 		this.tuningService = tuningService;
 		this.streamService = streamService;
-		this.editHistory = editHistory;
 		this.mappingStore = mappingStore;
 		this.windowRegistry = windowRegistry;
 		this.streamSession = streamSession;
@@ -62,20 +59,6 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 
 		StatusMessage = statusStream
 			.ToReadOnlyBindableReactiveProperty(null)
-			.AddTo(disposables);
-
-		var canUndoStream = signals.HistoryChanged
-			.Select(_ => editHistory.CanUndo)
-			.Publish();
-		CanUndo = canUndoStream
-			.ToReadOnlyBindableReactiveProperty(editHistory.CanUndo)
-			.AddTo(disposables);
-
-		var canRedoStream = signals.HistoryChanged
-			.Select(_ => editHistory.CanRedo)
-			.Publish();
-		CanRedo = canRedoStream
-			.ToReadOnlyBindableReactiveProperty(editHistory.CanRedo)
 			.AddTo(disposables);
 
 		SearchQuery = new BindableReactiveProperty<string>(string.Empty).AddTo(disposables);
@@ -110,22 +93,6 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			.ToReadOnlyBindableReactiveProperty([])
 			.AddTo(disposables);
 
-		UndoCommand = canUndoStream
-			.ObserveOnCurrentSynchronizationContext()
-			.ToReactiveCommand(editHistory.CanUndo)
-			.AddTo(disposables);
-		_ = UndoCommand
-			.SubscribeAwait((_, ct) => ApplyHistoryEditAsync(isUndo: true, ct), AwaitOperation.Drop)
-			.AddTo(disposables);
-
-		RedoCommand = canRedoStream
-			.ObserveOnCurrentSynchronizationContext()
-			.ToReactiveCommand(editHistory.CanRedo)
-			.AddTo(disposables);
-		_ = RedoCommand
-			.SubscribeAwait((_, ct) => ApplyHistoryEditAsync(isUndo: false, ct), AwaitOperation.Drop)
-			.AddTo(disposables);
-
 		ImportTemplateCommand = new ReactiveCommand<TemplateFileRequest>().AddTo(disposables);
 		_ = ImportTemplateCommand
 			.SubscribeAwait(ImportTemplateAsync, AwaitOperation.Drop)
@@ -153,21 +120,15 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 			.ToReadOnlyBindableReactiveProperty(windowRegistry.WaveformWindowTitles.CurrentValue)
 			.AddTo(disposables);
 
-		_ = canUndoStream.Connect().AddTo(disposables);
-		_ = canRedoStream.Connect().AddTo(disposables);
 		_ = discoverResults.Connect().AddTo(disposables);
 	}
 
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<InstanceViewModel>> Instances { get; }
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>> AvailableWaveformWindows { get; }
 	public IReadOnlyBindableReactiveProperty<ImmutableArray<string>> AvailableWaveformWindowTitles { get; }
-	public IReadOnlyBindableReactiveProperty<bool> CanUndo { get; }
-	public IReadOnlyBindableReactiveProperty<bool> CanRedo { get; }
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
 	public BindableReactiveProperty<string> SearchQuery { get; }
 	public ReactiveCommand<Unit> DiscoverCommand { get; }
-	public ReactiveCommand<Unit> UndoCommand { get; }
-	public ReactiveCommand<Unit> RedoCommand { get; }
 	public ReactiveCommand<TemplateFileRequest> ImportTemplateCommand { get; }
 	public ReactiveCommand<TemplateFileRequest> ExportTemplateCommand { get; }
 	public ReactiveCommand<string> InstanceSettingCommand { get; }
@@ -183,12 +144,6 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 		allInstances = [];
 		disposables.Dispose();
 	}
-
-	PropertyItemViewModel? FindPropertyItem(PropertyRef target)
-		=> allInstances
-			.SelectMany(static inst => inst.Properties)
-			.OfType<PropertyItemViewModel>()
-			.FirstOrDefault(item => item.Target == target);
 
 	static ImmutableArray<InstanceViewModel> FilterInstances(
 		ImmutableArray<InstanceViewModel> source,
@@ -375,7 +330,6 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 						prop,
 						tuningService,
 						streamService,
-						editHistory,
 						mappingStore,
 						windowRegistry,
 						streamSession,
@@ -422,39 +376,6 @@ public sealed class PropertyWindowViewModel : IPropertyWindowViewModel
 		{
 			statusStream.OnNext(ex.Message);
 			return null;
-		}
-	}
-
-	async ValueTask ApplyHistoryEditAsync(bool isUndo, CancellationToken cancellationToken)
-	{
-		bool popped = isUndo
-			? editHistory.TryPopUndo(out var edit)
-			: editHistory.TryPopRedo(out edit);
-		if (!popped)
-		{
-			signals.NotifyHistoryChanged();
-			return;
-		}
-
-		var targetValue = isUndo ? edit.PreviousValue : edit.NextValue;
-		statusStream.OnNext(null);
-		try
-		{
-			await tuningService
-				.SetPropertyAsync(edit.Target, targetValue, cancellationToken)
-				.ConfigureAwait(false);
-			FindPropertyItem(edit.Target)?.ApplyExternalValue(targetValue);
-		}
-		catch (OperationCanceledException)
-		{
-		}
-		catch (Exception ex)
-		{
-			statusStream.OnNext(ex.Message);
-		}
-		finally
-		{
-			signals.NotifyHistoryChanged();
 		}
 	}
 }

@@ -24,14 +24,6 @@
 					        Content="{DynamicResource String.Toolbar.Discover}"
 					        Command="{Binding DiscoverCommand}" />
 					<Button Classes="compact"
-					        Margin="0,0,6,0"
-					        Content="{DynamicResource String.Toolbar.Undo}"
-					        Command="{Binding UndoCommand}" />
-					<Button Classes="compact"
-					        Margin="0,0,12,0"
-					        Content="{DynamicResource String.Toolbar.Redo}"
-					        Command="{Binding RedoCommand}" />
-					<Button Classes="compact"
 					        Content="{DynamicResource String.Property.EnumRules}"
 					        Command="{Binding OpenEnumRulesCommand}" />
 				</WrapPanel>
