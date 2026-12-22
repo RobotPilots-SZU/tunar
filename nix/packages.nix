@@ -74,6 +74,10 @@
           dotnetFlags = [
             "-p:Protobuf_ProtocFullPath=${pkgs.protobuf}/bin/protoc"
             "-p:PublishAot=true"
+          ]
+          ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
+            "-p:SysRoot=${pkgs.apple-sdk.sdkroot}"
+            "-p:UseLdClassicXCodeLinker=false"
           ];
 
           dotnetInstallFlags = [
