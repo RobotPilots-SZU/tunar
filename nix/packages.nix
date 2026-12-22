@@ -35,7 +35,7 @@
 
         tunar = pkgs.buildDotnetModule {
           pname = "tunar";
-          version = "27.0.0a";
+          version = "27.0.0-a";
 
           inherit src;
 
@@ -45,7 +45,6 @@
           dotnet-sdk = dotnetSdk;
           dotnet-runtime = pkgs.dotnetCorePackages.runtime_11_0;
           selfContainedBuild = true;
-          useAppHost = false;
 
           executables = [ "Tunar.App" ];
 
@@ -64,10 +63,10 @@
 
           dotnetFlags = [
             "-p:Protobuf_ProtocFullPath=${pkgs.protobuf}/bin/protoc"
+            "-p:PublishAot=true"
           ];
 
           dotnetInstallFlags = [
-            "-p:PublishAot=true"
             "-p:StripSymbols=true"
             "-p:DebugType=None"
             "-p:DebugSymbols=false"

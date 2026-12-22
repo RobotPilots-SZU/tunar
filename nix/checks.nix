@@ -33,7 +33,7 @@
 
         tunar-tests = pkgs.buildDotnetModule {
           pname = "tunar-tests";
-          version = "27.0.0a";
+          version = "27.0.0-a";
 
           inherit src;
 
