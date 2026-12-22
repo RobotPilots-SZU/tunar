@@ -6,7 +6,12 @@ using Tunar.Models;
 
 namespace Tunar.ViewModels.Abstractions;
 
-public readonly record struct WaveformWindowRenameRequest(int WindowId, string Title);
+public interface IWaveformWindowItemViewModel
+{
+	int Id { get; }
+	BindableReactiveProperty<string> Title { get; }
+	IReadOnlyBindableReactiveProperty<int> StreamCount { get; }
+}
 
 public interface IMainViewModel : IDisposable
 {
@@ -15,7 +20,8 @@ public interface IMainViewModel : IDisposable
 	IReadOnlyBindableReactiveProperty<int> AllocatedStreamCount { get; }
 	IReadOnlyBindableReactiveProperty<int> PausedStreamCount { get; }
 	IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
-	IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>> WaveformWindows { get; }
+	IReadOnlyBindableReactiveProperty<ImmutableArray<IWaveformWindowItemViewModel>> WaveformWindows
+	{ get; }
 	ReactiveCommand<Unit> ToggleStreamingCommand { get; }
 	ReactiveCommand<Unit> ReleasePausedStreamsCommand { get; }
 	ReactiveCommand<Unit> ClearStreamsCommand { get; }
@@ -25,7 +31,6 @@ public interface IMainViewModel : IDisposable
 	ReactiveCommand<Unit> CreateWaveformWindowCommand { get; }
 	ReactiveCommand<int> OpenWaveformWindowCommand { get; }
 	ReactiveCommand<int> RemoveWaveformWindowCommand { get; }
-	ReactiveCommand<WaveformWindowRenameRequest> RenameWaveformWindowCommand { get; }
 	Observable<IPropertyWindowViewModel> PropertyWindowRequested { get; }
 	Observable<IWaveformWindowViewModel> WaveformWindowRequested { get; }
 }

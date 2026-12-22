@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 
 using R3;
 
-using Tunar.Models;
 using Tunar.ViewModels.Abstractions;
 
 namespace Tunar.ViewModels.Design;
@@ -14,8 +13,8 @@ public sealed class DesignMainViewModel : IMainViewModel
 	readonly BindableReactiveProperty<int> allocatedStreamCount = new();
 	readonly BindableReactiveProperty<int> pausedStreamCount = new();
 	readonly BindableReactiveProperty<string?> statusMessage = new();
-	readonly BindableReactiveProperty<ImmutableArray<WaveformWindowConfig>> waveformWindows =
-		new([]);
+	readonly BindableReactiveProperty<ImmutableArray<IWaveformWindowItemViewModel>>
+		waveformWindows = new([]);
 
 	public IConnectionViewModel Connection => connection;
 
@@ -27,7 +26,7 @@ public sealed class DesignMainViewModel : IMainViewModel
 
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage => statusMessage;
 
-	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>>
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<IWaveformWindowItemViewModel>>
 		WaveformWindows => waveformWindows;
 
 	public ReactiveCommand<Unit> ToggleStreamingCommand { get; } = new();
@@ -48,9 +47,6 @@ public sealed class DesignMainViewModel : IMainViewModel
 
 	public ReactiveCommand<int> RemoveWaveformWindowCommand { get; } = new();
 
-	public ReactiveCommand<WaveformWindowRenameRequest> RenameWaveformWindowCommand { get; } =
-		new();
-
 	public Observable<IPropertyWindowViewModel> PropertyWindowRequested
 		=> Observable.Empty<IPropertyWindowViewModel>();
 
@@ -68,7 +64,6 @@ public sealed class DesignMainViewModel : IMainViewModel
 		CreateWaveformWindowCommand.Dispose();
 		OpenWaveformWindowCommand.Dispose();
 		RemoveWaveformWindowCommand.Dispose();
-		RenameWaveformWindowCommand.Dispose();
 		connection.Dispose();
 		isStreamingEnabled.Dispose();
 		allocatedStreamCount.Dispose();

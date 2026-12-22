@@ -23,7 +23,7 @@
 	<x:String x:Key="String.Main.WaveformWindowsHeader">Waveform Windows</x:String>
 	<x:String x:Key="String.Main.OpenWindow">Open</x:String>
 	<x:String x:Key="String.Main.RemoveWindow">Remove</x:String>
-	<x:String x:Key="String.Main.RenameTooltip">Edit title and press Enter or unfocus to rename</x:String>
+	<x:String x:Key="String.Main.RenameTooltip">Edit title to rename automatically</x:String>
 	<x:String x:Key="String.Main.StreamCountLabel">Streams:</x:String>
 	<x:String x:Key="String.Main.CapabilitiesHeader">Device</x:String>
 	<x:String x:Key="String.Main.MaxStreamsLabel">Max Streams:</x:String>

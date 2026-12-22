@@ -2,7 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Tunar.ViewModels.Abstractions"
         xmlns:design="using:Tunar.ViewModels.Design"
-        xmlns:m="using:Tunar.Models"
         xmlns:conv="using:Tunar.App.Converters"
         x:Class="Tunar.App.Views.MainWindow"
         x:DataType="vm:IMainViewModel"
@@ -179,7 +178,7 @@
 					<ItemsControl x:Name="WaveformItems"
 					              ItemsSource="{Binding WaveformWindows.Value}">
 						<ItemsControl.ItemTemplate>
-							<DataTemplate x:DataType="m:WaveformWindowConfig">
+							<DataTemplate x:DataType="vm:IWaveformWindowItemViewModel">
 								<Border Classes="badge"
 								        Margin="0,0,0,6"
 								        Padding="8,6"
@@ -190,9 +189,7 @@
 										         Classes="compact"
 										         FontWeight="SemiBold"
 										         ToolTip.Tip="{DynamicResource String.Main.RenameTooltip}"
-										         Text="{Binding Title, Mode=OneWay}"
-										         LostFocus="OnRenameWaveformLostFocus"
-										         KeyDown="OnRenameWaveformKeyDown" />
+										         Text="{Binding Title.Value}" />
 										<StackPanel Grid.Column="1"
 										            Margin="0,0,12,0"
 										            Orientation="Horizontal"
@@ -201,7 +198,7 @@
 											<TextBlock Classes="caption"
 											           Text="{DynamicResource String.Main.StreamCountLabel}" />
 											<TextBlock Classes="caption"
-											           Text="{Binding StreamIds.Length}" />
+											           Text="{Binding StreamCount.Value}" />
 										</StackPanel>
 										<Button Grid.Column="2"
 										        Margin="0,0,6,0"

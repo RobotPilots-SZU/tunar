@@ -5,7 +5,6 @@ using Avalonia.Threading;
 
 using R3;
 
-using Tunar.Models;
 using Tunar.ViewModels.Abstractions;
 using Tunar.ViewModels.Resources;
 
@@ -109,57 +108,25 @@ public partial class MainWindow : Window
 
 	void OnOpenWaveformItemClick(object? sender, RoutedEventArgs e)
 	{
-		if (sender is Button { DataContext: WaveformWindowConfig config })
+		if (sender is Button { DataContext: IWaveformWindowItemViewModel item })
 		{
-			viewModel.OpenWaveformWindowCommand.Execute(config.Id);
+			viewModel.OpenWaveformWindowCommand.Execute(item.Id);
 		}
-	}
-
-	void OnRenameWaveformLostFocus(object? sender, RoutedEventArgs e)
-	{
-		if (sender is TextBox { DataContext: WaveformWindowConfig config, Text: string text })
-		{
-			SubmitWaveformRename(config, text);
-		}
-	}
-
-	void OnRenameWaveformKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
-	{
-		if (e.Key == Avalonia.Input.Key.Enter
-			&& sender is TextBox { DataContext: WaveformWindowConfig config, Text: string text })
-		{
-			SubmitWaveformRename(config, text);
-		}
-	}
-
-	void SubmitWaveformRename(WaveformWindowConfig config, string rawText)
-	{
-		string trimmed = rawText.Trim();
-		if (string.IsNullOrEmpty(trimmed)
-			|| string.Equals(trimmed, config.Title, StringComparison.Ordinal))
-		{
-			return;
-		}
-
-		int id = config.Id;
-		Dispatcher.UIThread.Post(() =>
-			viewModel.RenameWaveformWindowCommand.Execute(
-				new WaveformWindowRenameRequest(id, trimmed)));
 	}
 
 	void OnRemoveWaveformItemClick(object? sender, RoutedEventArgs e)
 	{
-		if (sender is not Button { DataContext: WaveformWindowConfig config })
+		if (sender is not Button { DataContext: IWaveformWindowItemViewModel item })
 		{
 			return;
 		}
 
-		if (openWaveformWindows.Remove(config.Id, out var window))
+		if (openWaveformWindows.Remove(item.Id, out var window))
 		{
 			window.Close();
 		}
 
-		viewModel.RemoveWaveformWindowCommand.Execute(config.Id);
+		viewModel.RemoveWaveformWindowCommand.Execute(item.Id);
 	}
 
 	async void OnSavePresetClick(object? sender, RoutedEventArgs e)

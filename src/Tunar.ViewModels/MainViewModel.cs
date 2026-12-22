@@ -30,7 +30,10 @@ public sealed class MainViewModel : IMainViewModel
 	readonly Func<WaveformWindowViewModel> waveformWindowFactory;
 	readonly CompositeDisposable disposables = [];
 	readonly Dictionary<int, WaveformWindowViewModel> waveformWindowVms = [];
+	readonly Dictionary<int, WaveformWindowItemViewModel> waveformWindowItems = [];
 	readonly Subject<string?> statusStream = new();
+	ImmutableArray<int> lastWaveformWindowIds = [];
+	ImmutableArray<IWaveformWindowItemViewModel> lastWaveformWindowItems = [];
 	ImmutableArray<PropertyItemViewModel> knownPropertyItems = [];
 	PropertyWindowViewModel? propertyWindowVm;
 
@@ -75,8 +78,10 @@ public sealed class MainViewModel : IMainViewModel
 		PausedStreamCount = streamSession.PausedStreamCount
 			.ToReadOnlyBindableReactiveProperty(streamSession.PausedStreamCount.CurrentValue)
 			.AddTo(disposables);
-		WaveformWindows = windowRegistry.WaveformWindows
-			.ToReadOnlyBindableReactiveProperty(windowRegistry.WaveformWindows.CurrentValue)
+		WaveformWindows = windowRegistry.WaveformWindowsChanged
+			.Select(SyncWaveformWindowItems)
+			.ToReadOnlyBindableReactiveProperty(
+				SyncWaveformWindowItems(windowRegistry.WaveformWindows.CurrentValue))
 			.AddTo(disposables);
 
 		StatusMessage = Observable
@@ -153,12 +158,6 @@ public sealed class MainViewModel : IMainViewModel
 			.Subscribe(windowRegistry.RemoveWaveformWindow)
 			.AddTo(disposables);
 
-		RenameWaveformWindowCommand = new ReactiveCommand<WaveformWindowRenameRequest>()
-			.AddTo(disposables);
-		_ = RenameWaveformWindowCommand
-			.Subscribe(req => windowRegistry.RenameWaveformWindow(req.WindowId, req.Title))
-			.AddTo(disposables);
-
 		_ = windowRegistry.WaveformWindowRemoved
 			.Subscribe(DisposeWaveformWindow)
 			.AddTo(disposables);
@@ -181,7 +180,8 @@ public sealed class MainViewModel : IMainViewModel
 	public IReadOnlyBindableReactiveProperty<int> AllocatedStreamCount { get; }
 	public IReadOnlyBindableReactiveProperty<int> PausedStreamCount { get; }
 	public IReadOnlyBindableReactiveProperty<string?> StatusMessage { get; }
-	public IReadOnlyBindableReactiveProperty<ImmutableArray<WaveformWindowConfig>> WaveformWindows { get; }
+	public IReadOnlyBindableReactiveProperty<ImmutableArray<IWaveformWindowItemViewModel>> WaveformWindows
+	{ get; }
 	public ReactiveCommand<Unit> ToggleStreamingCommand { get; }
 	public ReactiveCommand<Unit> ReleasePausedStreamsCommand { get; }
 	public ReactiveCommand<Unit> ClearStreamsCommand { get; }
@@ -191,7 +191,6 @@ public sealed class MainViewModel : IMainViewModel
 	public ReactiveCommand<Unit> CreateWaveformWindowCommand { get; }
 	public ReactiveCommand<int> OpenWaveformWindowCommand { get; }
 	public ReactiveCommand<int> RemoveWaveformWindowCommand { get; }
-	public ReactiveCommand<WaveformWindowRenameRequest> RenameWaveformWindowCommand { get; }
 	public Observable<IPropertyWindowViewModel> PropertyWindowRequested { get; }
 	public Observable<IWaveformWindowViewModel> WaveformWindowRequested { get; }
 
@@ -199,6 +198,76 @@ public sealed class MainViewModel : IMainViewModel
 	{
 		Connection.Dispose();
 		disposables.Dispose();
+		foreach (var item in waveformWindowItems.Values)
+		{
+			item.Dispose();
+		}
+
+		waveformWindowItems.Clear();
+	}
+
+	ImmutableArray<IWaveformWindowItemViewModel> SyncWaveformWindowItems(
+		ImmutableArray<WaveformWindowConfig> configs)
+	{
+		bool listChanged = configs.Length != lastWaveformWindowIds.Length;
+		var activeIds = new HashSet<int>(configs.Length);
+		var builder = ImmutableArray.CreateBuilder<IWaveformWindowItemViewModel>(configs.Length);
+
+		for (int i = 0; i < configs.Length; i++)
+		{
+			var config = configs[i];
+			_ = activeIds.Add(config.Id);
+			if (!listChanged && lastWaveformWindowIds[i] != config.Id)
+			{
+				listChanged = true;
+			}
+
+			if (waveformWindowItems.TryGetValue(config.Id, out var existing))
+			{
+				existing.Sync(config);
+				builder.Add(existing);
+			}
+			else
+			{
+				var created = new WaveformWindowItemViewModel(config, windowRegistry);
+				waveformWindowItems[config.Id] = created;
+				builder.Add(created);
+				listChanged = true;
+			}
+		}
+
+		List<int>? removedIds = null;
+		foreach (int id in waveformWindowItems.Keys)
+		{
+			if (!activeIds.Contains(id))
+			{
+				removedIds ??= [];
+				removedIds.Add(id);
+			}
+		}
+
+		if (removedIds is not null)
+		{
+			foreach (int id in removedIds)
+			{
+				if (waveformWindowItems.Remove(id, out var removed))
+				{
+					removed.Dispose();
+				}
+			}
+
+			listChanged = true;
+		}
+
+		// Preserve array reference when only item fields changed so ItemsControl keeps TextBox focus
+		if (!listChanged && lastWaveformWindowItems.Length == configs.Length)
+		{
+			return lastWaveformWindowItems;
+		}
+
+		lastWaveformWindowIds = [.. configs.Select(static c => c.Id)];
+		lastWaveformWindowItems = builder.ToImmutable();
+		return lastWaveformWindowItems;
 	}
 
 	PropertyWindowViewModel GetOrCreatePropertyWindow()
@@ -229,6 +298,11 @@ public sealed class MainViewModel : IMainViewModel
 		if (waveformWindowVms.Remove(windowId, out var vm))
 		{
 			vm.Dispose();
+		}
+
+		if (waveformWindowItems.Remove(windowId, out var item))
+		{
+			item.Dispose();
 		}
 	}
 

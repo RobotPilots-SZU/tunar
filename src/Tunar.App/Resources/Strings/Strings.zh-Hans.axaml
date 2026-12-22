@@ -23,7 +23,7 @@
 	<x:String x:Key="String.Main.WaveformWindowsHeader">波形窗口</x:String>
 	<x:String x:Key="String.Main.OpenWindow">打开</x:String>
 	<x:String x:Key="String.Main.RemoveWindow">移除</x:String>
-	<x:String x:Key="String.Main.RenameTooltip">编辑标题后按回车或移开焦点即可重命名</x:String>
+	<x:String x:Key="String.Main.RenameTooltip">编辑标题即可自动重命名</x:String>
 	<x:String x:Key="String.Main.StreamCountLabel">流:</x:String>
 	<x:String x:Key="String.Main.CapabilitiesHeader">设备</x:String>
 	<x:String x:Key="String.Main.MaxStreamsLabel">最大流数:</x:String>

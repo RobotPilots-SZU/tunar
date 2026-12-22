@@ -112,10 +112,12 @@ public sealed class ViewModelsTests
 		Assert.Same(receivedA[0], receivedB[0]);
 		Assert.NotEqual(receivedA[0].WindowId, receivedA[1].WindowId);
 
-		// Renaming updates both config and live window Title
-		vm.RenameWaveformWindowCommand.Execute(
-			new WaveformWindowRenameRequest(receivedA[0].WindowId, "Motor Scope"));
-		Assert.Equal("Motor Scope", vm.WaveformWindows.Value[0].Title);
+		// Renaming via BindableReactiveProperty debounces and updates config, live window Title, and preserves item VM
+		var firstItem = vm.WaveformWindows.Value[0];
+		firstItem.Title.Value = "Motor";
+		firstItem.Title.Value = "Motor Scope";
+		await WaitUntilAsync(() => windowRegistry.WaveformWindows.CurrentValue[0].Title == "Motor Scope");
+		Assert.Same(firstItem, vm.WaveformWindows.Value[0]);
 		Assert.Equal("Motor Scope", receivedA[0].Title.Value);
 
 		// Open PropertyWindow
@@ -153,7 +155,10 @@ public sealed class ViewModelsTests
 		await WaitUntilAsync(() => receivedA[1].Series.Value.Length == 1);
 
 		Assert.Empty(receivedA[0].Series.Value);
-		Assert.Equal(receivedA[1].Series.Value[0].StreamId, vm.WaveformWindows.Value[1].StreamIds[0]);
+		Assert.Equal(1, vm.WaveformWindows.Value[1].StreamCount.Value);
+		Assert.Equal(
+			receivedA[1].Series.Value[0].StreamId,
+			windowRegistry.WaveformWindows.CurrentValue[1].StreamIds[0]);
 
 		// Removing series from waveform window removes device stream and clears property assignment
 		uint removedStreamId = receivedA[1].Series.Value[0].StreamId;
@@ -161,10 +166,42 @@ public sealed class ViewModelsTests
 		await WaitUntilAsync(() => receivedA[1].Series.Value.IsEmpty);
 		Assert.Contains(removedStreamId, service.RemoveStreamCalls);
 		Assert.Equal(0, vm.AllocatedStreamCount.Value);
-		Assert.Empty(vm.WaveformWindows.Value[1].StreamIds);
+		Assert.Equal(0, vm.WaveformWindows.Value[1].StreamCount.Value);
+		Assert.Empty(windowRegistry.WaveformWindows.CurrentValue[1].StreamIds);
 		Assert.False(outItem.IsSubscribed.Value);
 		Assert.False(outItem.HasActiveStream.Value);
 		Assert.Equal(string.Empty, outItem.AssignedWaveformWindowTitle.Value);
+	}
+
+	[Fact]
+	public async Task WaveformWindowItemViewModelDebouncesRenamesIgnoresBlankAndSyncsExternalChanges()
+	{
+		using var windowRegistry = new WaveformWindowRegistry();
+		windowRegistry.CreateWaveformWindow();
+		var config = windowRegistry.WaveformWindows.CurrentValue[0];
+		int renameEmissions = 0;
+		using var sub = windowRegistry.WaveformWindowsChanged.Subscribe(_ => renameEmissions++);
+		using var item = new WaveformWindowItemViewModel(config, windowRegistry);
+
+		// Burst edits coalesce into a single debounced registry rename
+		item.Title.Value = "A";
+		item.Title.Value = "AB";
+		item.Title.Value = "  Scope  ";
+		await WaitUntilAsync(() => windowRegistry.WaveformWindows.CurrentValue[0].Title == "Scope");
+		Assert.Equal(1, renameEmissions);
+
+		// Blank/whitespace edits are ignored without reverting registry state
+		item.Title.Value = "   ";
+		await Task.Delay(400);
+		Assert.Equal("Scope", windowRegistry.WaveformWindows.CurrentValue[0].Title);
+		Assert.Equal(1, renameEmissions);
+
+		// External rename syncs back into the item ViewModel without emitting another rename
+		windowRegistry.RenameWaveformWindow(config.Id, "Remote Scope");
+		item.Sync(windowRegistry.WaveformWindows.CurrentValue[0]);
+		Assert.Equal("Remote Scope", item.Title.Value);
+		await Task.Delay(400);
+		Assert.Equal(2, renameEmissions);
 	}
 
 	[Fact]
