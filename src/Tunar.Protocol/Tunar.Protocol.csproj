@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<RootNamespace>Tunar.Protocol</RootNamespace>
-		<!-- Older system protoc (e.g. Ubuntu 22.04 protobuf-compiler) generates lowercase aliases without suppressing CS8981 -->
-		<NoWarn>$(NoWarn);CS8981</NoWarn>
 	</PropertyGroup>
 	<ItemGroup>
 		<PackageReference Include="Google.Protobuf" />

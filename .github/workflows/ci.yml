@@ -22,13 +22,16 @@ jobs:
         include:
           - os: ubuntu-22.04
             rid: linux-x64
+            protoc_cpu: x64
           - os: ubuntu-22.04-arm
             rid: linux-arm64
+            protoc_cpu: arm64
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
       RP_PROTO_DIR: ${{ github.workspace }}/_deps/rp-proto
-      Protobuf_ProtocFullPath: /usr/bin/protoc
+      PROTOBUF_TOOLS_OS: linux
+      PROTOBUF_TOOLS_CPU: ${{ matrix.protoc_cpu }}
 
     steps:
       - name: Checkout repository
@@ -54,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang zlib1g-dev protobuf-compiler
+          sudo apt-get install -y --no-install-recommends clang zlib1g-dev
 
       - name: Setup .NET 11
         uses: actions/setup-dotnet@v4
