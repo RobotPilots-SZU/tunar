@@ -24,6 +24,5 @@ sealed class Program
 #if LINUX
 			.UseWaylandWithFallback()
 #endif
-			.WithInterFont()
 			.LogToTrace();
 }
