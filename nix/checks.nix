@@ -8,7 +8,17 @@
       ...
     }:
     let
-      dotnetSdk = pkgs.dotnetCorePackages.sdk_11_0;
+      useBinaryDotnet = pkgs.stdenv.hostPlatform.system == "aarch64-linux";
+      dotnetSdk =
+        if useBinaryDotnet then
+          pkgs.dotnetCorePackages.sdk_11_0-bin
+        else
+          pkgs.dotnetCorePackages.sdk_11_0;
+      dotnetRuntime =
+        if useBinaryDotnet then
+          pkgs.dotnetCorePackages.runtime_11_0-bin
+        else
+          pkgs.dotnetCorePackages.runtime_11_0;
       src = lib.cleanSourceWith {
         src = ../.;
         filter =
@@ -50,7 +60,7 @@
           nugetDeps = ./deps.json;
 
           dotnet-sdk = dotnetSdk;
-          dotnet-runtime = pkgs.dotnetCorePackages.runtime_11_0;
+          dotnet-runtime = dotnetRuntime;
 
           nativeBuildInputs = [ pkgs.protobuf ];
 

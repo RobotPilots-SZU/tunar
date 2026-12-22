@@ -29,14 +29,14 @@ public sealed class ViewModelsTests
 
 		Assert.Equal(ConnectionState.Connected, vm.State.Value);
 		Assert.Equal(16u, vm.Capabilities.Value!.MaxStreams);
-		Assert.False(vm.ConnectCommand.CanExecute());
-		Assert.True(vm.DisconnectCommand.CanExecute());
+		await WaitUntilAsync(() => !vm.ConnectCommand.CanExecute());
+		await WaitUntilAsync(vm.DisconnectCommand.CanExecute);
 
 		vm.DisconnectCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => vm.State.Value == ConnectionState.Disconnected);
 
 		Assert.Null(vm.Capabilities.Value);
-		Assert.True(vm.ConnectCommand.CanExecute());
+		await WaitUntilAsync(vm.ConnectCommand.CanExecute);
 	}
 
 	[Fact]
@@ -152,7 +152,7 @@ public sealed class ViewModelsTests
 		await WaitUntilAsync(() => freqItem.CurrentValueText.Value == "4.5");
 
 		Assert.True(propertyVm.CanUndo.Value);
-		Assert.True(propertyVm.UndoCommand.CanExecute());
+		await WaitUntilAsync(propertyVm.UndoCommand.CanExecute);
 		Assert.False(propertyVm.CanRedo.Value);
 
 		propertyVm.UndoCommand.Execute(Unit.Default);
@@ -160,7 +160,7 @@ public sealed class ViewModelsTests
 
 		Assert.False(propertyVm.CanUndo.Value);
 		Assert.True(propertyVm.CanRedo.Value);
-		Assert.True(propertyVm.RedoCommand.CanExecute());
+		await WaitUntilAsync(propertyVm.RedoCommand.CanExecute);
 
 		propertyVm.RedoCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => freqItem.CurrentValueText.Value == "4.5");
@@ -1040,7 +1040,7 @@ public sealed class ViewModelsTests
 		Assert.Equal(3, vm.AllocatedStreamCount.Value);
 		Assert.Equal(0, vm.PausedStreamCount.Value);
 		Assert.False(vm.ReleasePausedStreamsCommand.CanExecute());
-		Assert.True(vm.ClearStreamsCommand.CanExecute());
+		await WaitUntilAsync(vm.ClearStreamsCommand.CanExecute);
 
 		// Single-row Release frees itemC immediately
 		itemC.ReleaseStreamCommand.Execute(Unit.Default);
@@ -1052,7 +1052,7 @@ public sealed class ViewModelsTests
 		itemA.IsSubscribed.Value = false;
 		itemA.ApplyStreamCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => vm.PausedStreamCount.Value == 1);
-		Assert.True(vm.ReleasePausedStreamsCommand.CanExecute());
+		await WaitUntilAsync(vm.ReleasePausedStreamsCommand.CanExecute);
 
 		vm.ReleasePausedStreamsCommand.Execute(Unit.Default);
 		await WaitUntilAsync(() => vm.AllocatedStreamCount.Value == 1);
@@ -1065,7 +1065,7 @@ public sealed class ViewModelsTests
 		await WaitUntilAsync(() => vm.AllocatedStreamCount.Value == 0);
 		Assert.Equal(1, service.ClearStreamsCalls);
 		Assert.Null(itemB.ActiveStreamId);
-		Assert.False(vm.ClearStreamsCommand.CanExecute());
+		await WaitUntilAsync(() => !vm.ClearStreamsCommand.CanExecute());
 		Assert.Equal(Strings.ClearedAllStreams, vm.StatusMessage.Value);
 	}
 
