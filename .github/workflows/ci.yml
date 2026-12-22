@@ -23,9 +23,6 @@ jobs:
           - os: ubuntu-22.04
             rid: linux-x64
             protoc_cpu: x64
-          - os: ubuntu-22.04-arm
-            rid: linux-arm64
-            protoc_cpu: arm64
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
